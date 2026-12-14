@@ -65,7 +65,7 @@ public final class GalaxicoCliente implements ClientModInitializer {
             InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), grupo));
         PayloadTypeRegistry.serverboundPlay().register(Ola.TYPE, Ola.CODEC);
         ClientPlayConnectionEvents.DISCONNECT.register((rede, cliente) -> cliente.execute(() -> {
-            apresentado = false; verificado=false; Medicao.parar();
+            apresentado = false; verificado=false; Medicao.parar(); br.com.galaxico.cliente.jetpack.FrotaGpu.limpar();
             Animador.limpar();
         }));
         ClientTickEvents.END_CLIENT_TICK.register(GalaxicoCliente::tick);
@@ -93,6 +93,7 @@ public final class GalaxicoCliente implements ClientModInitializer {
 
     /** Pacotes recarregados (F3+T): relê as malhas. */
     public static void recarregar() {
+        br.com.galaxico.cliente.jetpack.FrotaGpu.limpar();
         Modelo.esquecer();
         JetpackClient.esquecer();
     }

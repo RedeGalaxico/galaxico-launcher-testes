@@ -389,13 +389,21 @@ public final class VagaLumeCliente {
         void submit(LevelRenderContext ctx,Matrix4f[] bones,Model model,boolean painted,LuzesNaves.Quadro ambiente){
             var queue=ctx.submitNodeCollector();var stack=ctx.poseStack();
             var texture=painted?model.gray:model.texture;
-            queue.submitCustomGeometry(stack,RenderTypes.entityCutout(texture),(pose,out)->geometry(pose.pose(),out,bones,0,model,painted,ambiente));
+            var opaco=RenderTypes.entityCutout(texture);
+            if(latest.phase==0&&latest.pilot<0){
+                queue.submitCustomGeometry(stack,opaco,new FrotaGpu(this,model,painted,model.ativos[0],parts,paint,bones,ambiente.luz()[0],true,
+                    (pose,out,ini,fim)->geometry(pose,out,bones,0,model,painted,ambiente,ini,fim)));
+            }else queue.submitCustomGeometry(stack,opaco,(pose,out)->geometry(pose.pose(),out,bones,0,model,painted,ambiente));
             queue.order(1).submitCustomGeometry(stack,RenderTypes.eyes(texture),(pose,out)->geometry(pose.pose(),out,bones,1,model,painted,ambiente));
             queue.order(2).submitCustomGeometry(stack,RenderTypes.entityTranslucent(texture),(pose,out)->geometry(pose.pose(),out,bones,2,model,painted,ambiente));
         }
         void geometry(Matrix4f pose,VertexConsumer out,Matrix4f[] bones,int side,Model model,boolean painted,LuzesNaves.Quadro ambiente){
+            geometry(pose,out,bones,side,model,painted,ambiente,0,model.ativos[side].length);
+        }
+        void geometry(Matrix4f pose,VertexConsumer out,Matrix4f[] bones,int side,Model model,boolean painted,LuzesNaves.Quadro ambiente,int ini,int fim){
             var m=new Matrix4f();
-            for(int b:model.ativos[side]){
+            for(int kOsso=ini;kOsso<fim;kOsso++){
+                int b=model.ativos[side][kOsso];
                 int slot=slot(b);if(parts[slot]!=model.id)continue;
                 var data=model.skin[side][b];
                 var bone=bones[b];

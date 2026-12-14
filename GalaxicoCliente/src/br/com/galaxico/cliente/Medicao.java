@@ -29,6 +29,7 @@ public final class Medicao {
         if(agora-inicio<20_000_000_000L && n<tempos.length)return;
         double fps=n*1e9/(agora-inicio);
         inicio=0;
+        br.com.galaxico.cliente.jetpack.FrotaGpu.registro();
         Arrays.sort(tempos,0,n);
         int k=(n+99)/100;
         long total=0;
