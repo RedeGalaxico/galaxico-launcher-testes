@@ -89,6 +89,10 @@ public final class Modelo {
         return new String(b, java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    private final int[][] porPeca=new int[PECAS.length][];
+    private final boolean[] comLuz=new boolean[PECAS.length];
+    private int[] comFaces,emissivos;
+
     private Modelo(String id, DataInputStream d) throws IOException {
         this.id = id;
         textura = Identifier.fromNamespaceAndPath("galaxico", "textures/armaduras/" + id + ".png");
@@ -152,7 +156,14 @@ public final class Modelo {
             }
             foscos[i] = java.util.Arrays.copyOf(fosco, f);
             acesos[i] = java.util.Arrays.copyOf(aceso, a);
+            if(a>0)comLuz[ossos[i].peca]=true;
         }
+        for(int p=0;p<PECAS.length;p++){
+            final int parte=p;
+            porPeca[p]=java.util.stream.IntStream.range(0,ossos.length).filter(i->ossos[i].peca==parte).toArray();
+        }
+        comFaces=java.util.stream.IntStream.range(0,ossos.length).filter(i->foscos[i].length>0).toArray();
+        emissivos=java.util.stream.IntStream.range(0,ossos.length).filter(i->acesos[i].length>0).toArray();
     }
 
     /**
@@ -161,9 +172,9 @@ public final class Modelo {
      */
     public Matrix4f[] matrizes(int peca, Matrix4f[] partes, float[] juntas, float[] pano, float tempo) {
         var saida = new Matrix4f[ossos.length];
-        for (int i = 0; i < ossos.length; i++) {
+        if(peca<0||peca>=porPeca.length)return saida;
+        for (int i : porPeca[peca]) {
             var osso = ossos[i];
-            if (osso.peca != peca) continue;
             Matrix4f base = osso.pai >= 0 ? saida[osso.pai] : partes[osso.ancora.ordinal()];
             if (base == null) continue;
             int t = tecidoDoOsso[i];
@@ -190,13 +201,12 @@ public final class Modelo {
     }
 
     public boolean temLuz(int peca) {
-        for (int i = 0; i < ossos.length; i++) if (ossos[i].peca == peca && acesos[i].length > 0) return true;
-        return false;
+        return peca>=0&&peca<comLuz.length&&comLuz[peca];
     }
 
     public void desenhar(PoseStack.Pose pose, VertexConsumer saida, Matrix4f[] matrizes, boolean luz, int claridade, int camada) {
         var m = new Matrix4f();
-        for (int i = 0; i < ossos.length; i++) {
+        for (int i : (luz?emissivos:comFaces)) {
             var dados = luz ? acesos[i] : foscos[i];
             if (matrizes[i] == null || dados.length == 0) continue;
             pose.pose().mul(matrizes[i], m);

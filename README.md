@@ -15,3 +15,11 @@ Os dados ficam em %APPDATA%/.galaxico-testes. O instalador tem pasta, atalhos e 
 O projeto do launcher deriva da revisão b612570 do launcher de produção. As fontes do mod de testes vêm de mods/GalaxicoClienteTestes na árvore de desenvolvimento. A cópia em GalaxicoCliente acompanha cada distribuição. Compile o mod com build.py e teste o launcher com python -m unittest e python publicar.py --local em uma pasta isolada.
 
 Execute python publicar.py --preparar, revise o código, a cópia do mod e versao.json. Faça commit e push para main e confira o SHA remoto no repositório RedeGalaxico/galaxico-launcher-testes. Para uma entrega autorizada, execute python publicar.py --notas com as notas da versão. Se apenas o launcher mudar, aumente a versão em pacote.json e use a mesma revisão nova com --rev nas duas etapas. O publicador verifica a árvore, o JAR e o commit antes de criar a release.
+
+## Pré-carga e medição na versão 1.4.0
+
+Abra o launcher de testes antes de iniciar o Minecraft. A sincronização verifica as oito partes pelo SHA-512 no diretório launcher/packs da instalação de testes. Procura arquivos idênticos no cache de downloads do perfil e do CurseForge antes de recorrer ao domínio de testes. A importação do mrpack por si só não executa essa preparação.
+
+O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o perfil somente no ambiente de testes. O servidor oferece o carregamento normal se não receber a confirmação dos oito hashes ativos em ordem. A primeira abertura ainda precisa construir os atlas. As malhas de itens ficam em galaxico-cache/gxi-v1 no diretório do jogo e podem ser recriadas. Ao trocar a pilha, atualize juntos os hashes em Recursos.cs e Pilha.java e a lista do plugin de testes.
+
+Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.

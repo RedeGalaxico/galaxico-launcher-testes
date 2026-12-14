@@ -33,8 +33,28 @@ public final class GalaxicoCliente implements ClientModInitializer {
         @Override public Type<Ola> type() { return TYPE; }
     }
 
+    private static boolean verificado;
+    public record Pronto() implements CustomPacketPayload {
+        static final Type<Pronto> TYPE=new Type<>(Identifier.fromNamespaceAndPath("galaxico","preload_v1"));
+        static final StreamCodec<FriendlyByteBuf,Pronto> CODEC=new StreamCodec<>(){
+            public Pronto decode(FriendlyByteBuf b){b.skipBytes(Pilha.assinatura.length);return new Pronto();}
+            public void encode(FriendlyByteBuf b,Pronto p){b.writeBytes(Pilha.assinatura);}
+        };
+        public Type<Pronto> type(){return TYPE;}
+    }
+    public record Medir() implements CustomPacketPayload {
+        static final Type<Medir> TYPE=new Type<>(Identifier.fromNamespaceAndPath("galaxico","medir_v1"));
+        static final StreamCodec<FriendlyByteBuf,Medir> CODEC=new StreamCodec<>(){
+            public Medir decode(FriendlyByteBuf b){b.readByte();return new Medir();}
+            public void encode(FriendlyByteBuf b,Medir p){b.writeByte(1);}
+        };
+        public Type<Medir> type(){return TYPE;}
+    }
     @Override public void onInitializeClient() {
         Opcoes.carregar();
+        PayloadTypeRegistry.serverboundPlay().register(Pronto.TYPE,Pronto.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Medir.TYPE,Medir.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(Medir.TYPE,(p,ctx)->Medicao.iniciar());
         JetpackClient.register();
         br.com.galaxico.cliente.jetpack.AgulhaCliente.register();
         br.com.galaxico.cliente.itens.Itens3D.registrar();
@@ -45,7 +65,7 @@ public final class GalaxicoCliente implements ClientModInitializer {
             InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), grupo));
         PayloadTypeRegistry.serverboundPlay().register(Ola.TYPE, Ola.CODEC);
         ClientPlayConnectionEvents.DISCONNECT.register((rede, cliente) -> cliente.execute(() -> {
-            apresentado = false;
+            apresentado = false; verificado=false; Medicao.parar();
             Animador.limpar();
         }));
         ClientTickEvents.END_CLIENT_TICK.register(GalaxicoCliente::tick);
@@ -53,6 +73,10 @@ public final class GalaxicoCliente implements ClientModInitializer {
 
     private static void tick(Minecraft cliente) {
         if (cliente.player == null) return;
+        if(!verificado && ClientPlayNetworking.canSend(Pronto.TYPE)){
+            verificado=true;
+            if(Pilha.ativa(cliente))ClientPlayNetworking.send(new Pronto());
+        }
         if (Opcoes.armaduras3d && !apresentado && ClientPlayNetworking.canSend(Ola.TYPE)) {
             ClientPlayNetworking.send(new Ola());
             apresentado = true;

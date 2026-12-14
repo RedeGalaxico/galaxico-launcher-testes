@@ -127,6 +127,7 @@ public final class AgulhaCliente {
     public static boolean pilotando(int id){return find(id)!=null||VagaLumeCliente.pilotando(id);}
     public static boolean local(){var p=Minecraft.getInstance().player;return p!=null&&p.isPassenger()&&pilotando(p.getId());}
     static void render(LevelRenderContext ctx){
+        br.com.galaxico.cliente.Medicao.quadro();
         if(!live())return;
         long now=System.nanoTime();
         cursor=Math.max(cursor,(now-epoch)/50000000.0-2.15);
@@ -307,11 +308,16 @@ public final class AgulhaCliente {
                 int bit=1<<parts[i];sources|=bit;
                 for(int rgb:paint[i])if(rgb!=-1)dyed|=bit;
             }
+            // Só o casco estacionado. Preserva piloto, propulsores e emissores fora do campo.
+            var frustum=ctx.levelState().cameraRenderState.cullFrustum;
+            boolean oculto=!own&&latest.pilot<0&&latest.phase==0&&dist>16*16&&frustum!=null
+                && !frustum.isVisible(new net.minecraft.world.phys.AABB(cur.x-16,cur.y-16,cur.z-16,cur.x+16,cur.y+16,cur.z+16));
             luzes.iniciar(bones,cam,paint,dist,now);
             for(Model model:models){
                 int bit=1<<model.id;
                 if((sources&bit)==0)continue;
                 luzes.incluir(model.malha,parts);
+                if(oculto)continue;
                 var ambiente=model.malha.amostrar(bones,cam,parts,dist>64*64);
                 submit(ctx,bones,model,false,ambiente);
                 if((dyed&bit)!=0)submit(ctx,bones,model,true,ambiente);
@@ -396,11 +402,12 @@ public final class AgulhaCliente {
                     float nx=data[j],ny=data[j+1],nz=data[j+2];
                     float ax=m.m00()*nx+m.m10()*ny+m.m20()*nz,ay=m.m01()*nx+m.m11()*ny+m.m21()*nz,az=m.m02()*nx+m.m12()*ny+m.m22()*nz;
                     float len=1f/(float)Math.sqrt(ax*ax+ay*ay+az*az+1e-12f);
+                    ax*=len;ay*=len;az*=len;
                     int color=(side==2?0xbd000000:0xff000000)|(rgb&0xffffff);
                     int luz=ambiente.face(side,b,j/24);
                     for(int v=j+4;v<j+24;v+=5){
                         float px=data[v],py=data[v+1],pz=data[v+2];
-                        out.addVertex(m.m00()*px+m.m10()*py+m.m20()*pz+m.m30(),m.m01()*px+m.m11()*py+m.m21()*pz+m.m31(),m.m02()*px+m.m12()*py+m.m22()*pz+m.m32(),color,data[v+3],data[v+4],OverlayTexture.NO_OVERLAY,luz,ax*len,ay*len,az*len);
+                        out.addVertex(m.m00()*px+m.m10()*py+m.m20()*pz+m.m30(),m.m01()*px+m.m11()*py+m.m21()*pz+m.m31(),m.m02()*px+m.m12()*py+m.m22()*pz+m.m32(),color,data[v+3],data[v+4],OverlayTexture.NO_OVERLAY,luz,ax,ay,az);
                     }
                 }
             }

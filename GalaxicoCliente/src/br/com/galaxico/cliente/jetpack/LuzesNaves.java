@@ -90,7 +90,9 @@ public final class LuzesNaves {
             }
             if(peso>.25f)fontes.add(new Fonte(b,slot[b],soma.div(peso),nivel,pintado>peso*.5f));
         }
+        private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap amostras=new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
         Quadro amostrar(Matrix4f[] ossos,Vec3 camera,int[] pecas,boolean longe){
+            amostras.clear();
             var luz=new int[3][ossos.length][];
             var local=new BlockPos.MutableBlockPos();
             var p=new Vector3f();
@@ -103,7 +105,10 @@ public final class LuzesNaves {
                     for(int i=0;i<valores.length;i++){
                         ossos[b].transformPosition(g.pontos[i],p);
                         local.set(camera.x+p.x,camera.y+p.y,camera.z+p.z);
-                        valores[i]=ambiente(mundo,local);
+                        long pos=local.asLong();
+                        int valor=amostras.getOrDefault(pos,-1);
+                        if(valor==-1){valor=ambiente(mundo,local);amostras.put(pos,valor);}
+                        valores[i]=valor;
                     }
                 }
             }
