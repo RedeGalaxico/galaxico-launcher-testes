@@ -32,7 +32,7 @@ namespace Galaxico.Launcher
             MaximizeBox = MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             Rotulo("Qualidade dos modelos", 24, 18, 15, Cores.Menta);
-            Rotulo("Baixa reduz detalhes da malha e mantém as texturas.", 24, 52, 10, Cores.Marfim);
+            Rotulo("Média simplifica detalhes. Baixa corta 60% dos triângulos.", 24, 52, 9.5F, Cores.Marfim);
             Adicionar("naves", "Naves", 95, false);
             Adicionar("naves.agulha", "Agulha", 142, true);
             Adicionar("naves.vagalume", "Vaga-Lume", 186, true);
@@ -71,10 +71,10 @@ namespace Galaxico.Launcher
                 Location = new Point(S(194), S(y)), Size = new Size(S(242),S(32)), Font = Fontes.Texto(11,false),
                 BackColor = Cores.Placa, ForeColor = Cores.Marfim, AccessibleName = nome };
             if (herdar) c.Items.Add("Seguir Naves");
-            c.Items.AddRange(new object[] { "Alta", "Baixa" });
+            c.Items.AddRange(new object[] { "Alta", "Média", "Baixa" });
             string valor;
             dados.TryGetValue(chave, out valor);
-            c.SelectedIndex = valor == "baixa" ? c.Items.Count-1 : valor == "alta" ? c.Items.Count-2 : 0;
+            c.SelectedIndex = valor == "baixa" ? c.Items.Count-1 : valor == "media" ? c.Items.Count-2 : valor == "alta" ? c.Items.Count-3 : 0;
             opcoes.Add(chave,c);
             c.SelectedIndexChanged += delegate { Atualizar(); };
             Controls.Add(c);
@@ -83,13 +83,13 @@ namespace Galaxico.Launcher
         string Valor(string chave)
         {
             var c = opcoes[chave];
-            return c.SelectedIndex == c.Items.Count-1 ? "baixa" : c.SelectedIndex == c.Items.Count-2 ? "alta" : null;
+            return c.SelectedIndex == c.Items.Count-1 ? "baixa" : c.SelectedIndex == c.Items.Count-2 ? "media" : c.SelectedIndex == c.Items.Count-3 ? "alta" : null;
         }
 
         void Atualizar()
         {
-            resumo.Text = "Agulha em " + (Valor("naves.agulha") ?? Valor("naves")) +
-                "    ·    Vaga-Lume em " + (Valor("naves.vagalume") ?? Valor("naves"));
+            resumo.Text = "Agulha em " + (Valor("naves.agulha") ?? Valor("naves")).Replace("media","média") +
+                "    ·    Vaga-Lume em " + (Valor("naves.vagalume") ?? Valor("naves")).Replace("media","média");
         }
 
         internal void Gravar()

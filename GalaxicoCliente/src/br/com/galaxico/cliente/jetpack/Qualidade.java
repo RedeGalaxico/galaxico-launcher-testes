@@ -32,18 +32,28 @@ final class Qualidade {
         return ler(FabricLoader.getInstance().getGameDir().resolve("launcher/qualidade.properties"));
     }
 
-    static boolean leve(Properties p, String familia) {
-        return "baixa".equals(p.getProperty("naves."+familia, p.getProperty("naves", "alta")));
+    static String nivel(Properties p, String familia) {
+        return switch (p.getProperty("naves."+familia, p.getProperty("naves", "alta"))) {
+            case "baixa" -> "baixa";
+            case "media" -> "media";
+            default -> "alta";
+        };
     }
 
     static DataInputStream malha(String familia, int id) throws IOException {
         String nome = familia + id + ".bin";
         InputStream in = null;
-        if (leve(OPCOES, familia)) in = Qualidade.class.getResourceAsStream(RAIZ+"leve/"+nome);
-        boolean baixa = in != null;
-        if (in == null) in = Qualidade.class.getResourceAsStream(RAIZ+nome);
+        String nivel = nivel(OPCOES, familia);
+        if (!nivel.equals("alta")) {
+            String pasta = nivel.equals("media") ? "leve/" : "baixa/";
+            in = Qualidade.class.getResourceAsStream(RAIZ+pasta+nome);
+        }
+        if (in == null) {
+            nivel = "alta";
+            in = Qualidade.class.getResourceAsStream(RAIZ+nome);
+        }
         if (in == null) throw new FileNotFoundException(nome);
-        if (id == 0) System.out.println("[GX_TESTES] Qualidade "+familia+"="+(baixa ? "baixa" : "alta"));
+        if (id == 0) System.out.println("[GX_TESTES] Qualidade "+familia+"="+nivel);
         return new DataInputStream(new BufferedInputStream(in,65536));
     }
 }
