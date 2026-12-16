@@ -70,4 +70,4 @@ A preferência fica em `%APPDATA%/.galaxico-testes/launcher/qualidade.properties
 
 ## 2.8.1-testes.8 · Identidade das naves
 
-Mantém o menu do launcher 1.5.0 e substitui as versões Média e Baixa das 13 variantes. Os grupos de rotação das turbinas, inclusive os rotores duplos, usam a geometria da Alta. Grades, núcleos e tomadas de ar da Agulha têm proteção adicional. A simplificação agora trata as peças individualmente, reduz as subdivisões e representa alguns relevos por superfícies de duas faces. A Baixa continua com pelo menos 60% menos triângulos em cada nave completa. Reabra o Minecraft para aplicar a atualização.
+Mantém o menu do launcher 1.5.0 e substitui as versões Média e Baixa das 13 variantes. Os grupos de rotação das turbinas, inclusive os rotores duplos, usam a geometria da Alta. Grades, núcleos e tomadas de ar da Agulha têm proteção adicional. A simplificação retira detalhes secundários inteiros, conserva os volumes estruturais e mantém na posição de origem todos os triângulos restantes, inclusive os UVs e canais de pintura. A Baixa continua com pelo menos 60% menos triângulos em cada nave completa. Reabra o Minecraft para aplicar a atualização.
