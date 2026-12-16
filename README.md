@@ -67,3 +67,7 @@ No Galáxico Testes 1.5.0, abra **Qualidade** antes de jogar. Selecione **Alta**
 Média retira detalhes pequenos e combina faces. Baixa simplifica também a aparência e reduz ao menos 60% dos triângulos de cada variante em relação à Alta. Os cinco modelos da Agulha e os oito da Vaga-Lume têm os três níveis. A resolução das texturas é a mesma. As opções afetam apenas as naves que o mod desenha. A pilha de oito partes, as regras, o movimento e as colisões continuam a cargo do servidor. O mod sem preferências ou sem a malha leve usa a original.
 
 A preferência fica em `%APPDATA%/.galaxico-testes/launcher/qualidade.properties`. A chave `naves` usa `alta`, `media` ou `baixa`. As exceções são `naves.agulha` e `naves.vagalume`. Omitir uma exceção faz a família herdar o valor geral. As categorias futuras terão chaves próprias. O arquivo não altera o perfil oficial.
+
+## 2.8.1-testes.8 · Identidade das naves
+
+Mantém o menu do launcher 1.5.0 e substitui as versões Média e Baixa das 13 variantes. Os grupos de rotação das turbinas, inclusive os rotores duplos, usam a geometria da Alta. Grades, núcleos e tomadas de ar da Agulha têm proteção adicional. A simplificação agora trata as peças individualmente, reduz as subdivisões e representa alguns relevos por superfícies de duas faces. A Baixa continua com pelo menos 60% menos triângulos em cada nave completa. Reabra o Minecraft para aplicar a atualização.
