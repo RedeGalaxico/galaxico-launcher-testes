@@ -6,6 +6,13 @@
   "client": [
     "PilhaMixin",
     "AtlasMixin",
+    "ImagemSprite",
+    "CargaMixin",
+    "ArquivoMixin",
+    "RegioesMixin",
+    "FaceMixin",
+    "FormaMixin",
+    "QuadMixin",
     "FrotaMixin",
     "ProgramaMixin",
     "ArmorLayerMixin",

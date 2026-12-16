@@ -59,13 +59,44 @@ public final class Instancias implements SubmitNodeCollector.CustomGeometryRende
         original=Boolean.getBoolean("galaxico.testes.semInstancias");
         if(n%60==0)cache.values().removeIf(m->{if(n-m.uso<180)return false;m.liberar();return true;});
     }
+    // Um buffer só volta ao estoque quando a cerca de GPU do quadro sinaliza.
+    private static final Map<Long,ArrayDeque<GpuBuffer>> livres=new HashMap<>();
+    private static final List<GpuBuffer> emUso=new ArrayList<>();
+    private static long livresBytes,geracao,reciclados;
+    static Runnable recolher(){
+        if(emUso.isEmpty())return null;
+        long atual=geracao;
+        var lote=List.copyOf(emUso);emUso.clear();
+        return ()->{
+            for(var b:lote){
+                if(atual!=geracao||livresBytes+b.size()>(8L<<20)){b.close();continue;}
+                livres.computeIfAbsent(b.size(),k->new ArrayDeque<>()).add(b);
+                livresBytes+=b.size();
+            }
+        };
+    }
+    private static GpuBuffer parametrosGpu(ByteBuffer dados){
+        int n=dados.remaining();
+        long tamanho=Integer.highestOneBit(n-1)<<1;
+        var fila=livres.get(tamanho);
+        var b=fila==null?null:fila.poll();
+        var device=RenderSystem.getDevice();
+        if(b==null)b=device.createBuffer(()->"Galaxico / instancias",GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER|GpuBuffer.USAGE_COPY_DST,tamanho);
+        else{livresBytes-=tamanho;reciclados++;}
+        emUso.add(b);
+        device.createCommandEncoder().writeToBuffer(b.slice(0,n),dados);
+        return b;
+    }
     static void limpar(){
+        geracao++;
+        for(var fila:livres.values())fila.forEach(GpuBuffer::close);
+        livres.clear();livresBytes=0;
         cache.values().forEach(Malha::liberar);cache.clear();ProgramaLocal.limpar();falhou=false;
     }
     static long memoria(){return bytes;}
     static void registro(){
         System.out.println("[GX_INST] malhas="+cache.size()+" bytes="+bytes+" envios="+envios+" reusos="+reusos+
-            " naves="+naves+" equipamentos="+trajes+" lotes="+lotes+" agrupadas="+agrupadas+" redundantes="+eliminadas);
+            " naves="+naves+" equipamentos="+trajes+" lotes="+lotes+" agrupadas="+agrupadas+" buffersReusados="+reciclados+" redundantes="+eliminadas);
     }
     private static final class Caixa {
         float x=Float.POSITIVE_INFINITY,y=x,z=x,X=-x,Y=-x,Z=-x;
@@ -92,6 +123,7 @@ public final class Instancias implements SubmitNodeCollector.CustomGeometryRende
     private static final class Malha {
         long uso;
         int indices,passo;
+        GpuBuffer enderecos;
         GpuBuffer vertices;
         final Caixa[] limites;
         final int[] offset,quantidade;
@@ -107,8 +139,9 @@ public final class Instancias implements SubmitNodeCollector.CustomGeometryRende
                 float[] d=a.base[b];if(d!=null)max+=d.length/(a.casco==null?23:24);
                 if(a.acesos!=null&&a.acesos[b]!=null)max+=a.acesos[b].length/23;
             }
-            if(max==0||max>400000)return;
-            ByteBuffer buf=MemoryUtil.memAlloc(max*224);
+            // Dez bits para o osso, cinco para a posição da cor. A luz usa quinze bits e o sinal indica a face da Vaga-Lume.
+            if(max==0||max>400000||n>1024||passo-cores>31)return;
+            ByteBuffer buf=MemoryUtil.memAlloc(max*192);
             try{
                 int ambiente=passo++,pleno=passo++;
                 for(int l=0;l<2;l++)for(int b=0;b<n;b++){
@@ -135,22 +168,23 @@ public final class Instancias implements SubmitNodeCollector.CustomGeometryRende
                         for(int v=v0;v<v0+20;v+=5){
                             limites[b].incluir(d[v],d[v+1],d[v+2]);
                             buf.putFloat(d[v]).putFloat(d[v+1]).putFloat(d[v+2]);
-                            buf.putFloat(d[v0]).putFloat(d[v0+1]).putFloat(d[v0+2]).putFloat(1);
+                            buf.putFloat(d[v0]).putFloat(d[v0+1]).putFloat(d[v0+2]);
                             buf.putFloat(d[v+3]).putFloat(d[v+4]);
-                            buf.putShort((short)(1+4*b)).putShort((short)cor);
-                            buf.putShort((short)luz).putShort((short)(nave&&a.casco.vaga?1:0));
+                            int tinta=cor==0?0:cor-cores+1;
+                            buf.putShort((short)(b|(tinta<<10)));
+                            buf.putShort((short)(luz|(nave&&a.casco.vaga?0x8000:0)));
                             buf.putFloat(d[j]).putFloat(d[j+1]).putFloat(d[j+2]);
                         }
                         indices+=6;
                     }
                 }
                 buf.flip();
-                if(indices==0||passo>=32767||bytes+FrotaGpu.memoria()+buf.remaining()>(192L<<20))return;
+                if(indices==0||passo>=32767||bytes+FrotaGpu.memoria()+buf.remaining()+128>(192L<<20))return;
                 vertices=RenderSystem.getDevice().createBuffer(()->"Galaxico / modelo local",GpuBuffer.USAGE_VERTEX,buf);
                 bytes+=vertices.size();envios++;
             }finally{MemoryUtil.memFree(buf);}
         }
-        void liberar(){if(vertices!=null){bytes-=vertices.size();FrotaGpu.liberar(vertices);}}
+        void liberar(){if(enderecos!=null){bytes-=enderecos.size();FrotaGpu.liberar(enderecos);}if(vertices!=null){bytes-=vertices.size();FrotaGpu.liberar(vertices);}}
     }
 
     private record Unidade(Instancias item,Matrix4f pose,Caixa caixa){}
@@ -163,6 +197,7 @@ public final class Instancias implements SubmitNodeCollector.CustomGeometryRende
     private void parametros(ByteBuffer buf,Malha m,Matrix4f pose){
         int inicio=buf.position();
         par(buf,overlay);
+        buf.putFloat(inicio+8,m.cores-1);
         Matrix4f tmp=new Matrix4f();
         for(int i=0;i<ossos.length;i++){
             var o=ossos[i];
@@ -216,13 +251,22 @@ public final class Instancias implements SubmitNodeCollector.CustomGeometryRende
                 buf.position(16);
                 for(var u:itens)u.item.parametros(buf,malha,u.pose);
                 buf.flip();
-                dados=RenderSystem.getDevice().createBuffer(()->"Galaxico / instancias",GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,buf);
-                FrotaGpu.liberar(dados);
-                buf.clear();
-                for(int i=0;i<qtd;i++)buf.putInt(1+i*malha.passo);
-                buf.flip();
-                inicios=RenderSystem.getDevice().createBuffer(()->"Galaxico / enderecos",GpuBuffer.USAGE_VERTEX,buf);
-                FrotaGpu.liberar(inicios);
+                // As tabelas das naves concentram muitas amostras de luz. O envio direto
+                // evita atualizar buffers grandes na fila dos equipamentos.
+                if(itens.get(0).item.casco!=null){
+                    dados=RenderSystem.getDevice().createBuffer(()->"Galaxico / parametros da frota",GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,buf);
+                    FrotaGpu.liberar(dados);
+                }else dados=parametrosGpu(buf);
+                if(malha.enderecos==null){
+                    try(var stack=org.lwjgl.system.MemoryStack.stackPush()){
+                        var offsets=stack.malloc(128);
+                        for(int i=0;i<32;i++)offsets.putInt(1+i*malha.passo);
+                        offsets.flip();
+                        malha.enderecos=RenderSystem.getDevice().createBuffer(()->"Galaxico / enderecos",GpuBuffer.USAGE_VERTEX,offsets);
+                        bytes+=malha.enderecos.size();
+                    }
+                }
+                inicios=malha.enderecos;
             }finally{MemoryUtil.memFree(buf);}
             RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).requestIndexCount(malha.indices);
         }

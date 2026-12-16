@@ -30,9 +30,9 @@ public final class ProgramaLocal {
             }
         }catch(Exception e){return null;}
         return base.replace("in vec3 Position;","in vec3 gxPos;")
-                   .replace("in vec4 Color;","in vec4 gxFace;")
-                   .replace("in ivec2 UV1;","in ivec2 gxBone;")
-                   .replace("in ivec2 UV2;","in ivec2 gxCell;")
+                   .replace("in vec4 Color;","in vec3 gxFace;")
+                   .replace("in ivec2 UV1;","in int gxBone;")
+                   .replace("in ivec2 UV2;","in int gxCell;")
                    .replace("in vec3 Normal;","in vec3 gxN;")
                    .replace("void main() {", """
                     layout(location = 6) in uint gxInicio;
@@ -40,20 +40,21 @@ public final class ProgramaLocal {
                     void main() {
                         int inicio = int(gxInicio);
                         vec4 cab = texelFetch(GxDados,inicio);
-                        int osso = inicio + gxBone.x;
+                        int osso = inicio + 1 + 4*(gxBone & 1023);
                         vec4 a=texelFetch(GxDados,osso), b=texelFetch(GxDados,osso+1);
                         vec4 c=texelFetch(GxDados,osso+2), t=texelFetch(GxDados,osso+3);
+                        if(t.w<0.0 || (gxCell<0 && dot(gxN,vec3(a.w,b.w,c.w)-gxFace.xyz)<-0.01)){
+                            gl_Position=vec4(2.0,2.0,2.0,1.0);
+                            return;
+                        }
                         vec3 Position=a.xyz*gxPos.x+b.xyz*gxPos.y+c.xyz*gxPos.z+t.xyz;
                         vec3 Normal=a.xyz*gxN.x+b.xyz*gxN.y+c.xyz*gxN.z;
                         Normal=Normal*(1.0/sqrt(dot(Normal,Normal)+1e-12));
                         Normal=trunc(clamp(Normal,-1.0,1.0)*127.0)/127.0;
-                        vec4 Color=gxBone.y==0 ? vec4(1.0) : texelFetch(GxDados,inicio+gxBone.y);
+                        int tinta = gxBone >> 10;
+                        vec4 Color=tinta==0 ? vec4(1.0) : texelFetch(GxDados,inicio+int(cab.z)+tinta);
                         ivec2 UV1=ivec2(cab.xy);
-                        ivec2 UV2=ivec2(texelFetch(GxDados,inicio+gxCell.x).xy);
-                        if(t.w<0.0 || (gxCell.y!=0 && dot(gxN,vec3(a.w,b.w,c.w)-gxFace.xyz)<-0.01)){
-                            gl_Position=vec4(2.0,2.0,2.0,1.0);
-                            return;
-                        }
+                        ivec2 UV2=ivec2(texelFetch(GxDados,inicio+(gxCell & 32767)).xy);
                     """);
     }
     static CompiledRenderPipeline obter(RenderPipeline p){
@@ -62,10 +63,10 @@ public final class ProgramaLocal {
         try{
             System.out.println("[GX_INST] Preparando "+p.getLocation()+" "+p.getShaderDefines());
             var v=VertexFormat.builder(0)
-                .addAttribute("gxPos",GpuFormat.RGB32_FLOAT).addAttribute("gxFace",GpuFormat.RGBA32_FLOAT)
-                .addAttribute("UV0",GpuFormat.RG32_FLOAT).addAttribute("gxBone",GpuFormat.RG16_SINT)
-                .addAttribute("gxCell",GpuFormat.RG16_SINT).addAttribute("gxN",GpuFormat.RGB32_FLOAT).build();
-            if(v.getVertexSize()!=56)throw new IllegalStateException("Formato "+v.getVertexSize());
+                .addAttribute("gxPos",GpuFormat.RGB32_FLOAT).addAttribute("gxFace",GpuFormat.RGB32_FLOAT)
+                .addAttribute("UV0",GpuFormat.RG32_FLOAT).addAttribute("gxBone",GpuFormat.R16_SINT)
+                .addAttribute("gxCell",GpuFormat.R16_SINT).addAttribute("gxN",GpuFormat.RGB32_FLOAT).build();
+            if(v.getVertexSize()!=48)throw new IllegalStateException("Formato "+v.getVertexSize());
             var b=RenderPipeline.builder().withLocation(ID).withVertexShader(ID)
                 .withFragmentShader(p.getShaders().get(ShaderType.FRAGMENT))
                 .withCull(p.isCull()).withPolygonMode(p.getPolygonMode())

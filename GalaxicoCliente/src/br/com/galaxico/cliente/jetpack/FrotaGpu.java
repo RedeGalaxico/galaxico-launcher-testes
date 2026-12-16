@@ -147,9 +147,13 @@ public final class FrotaGpu implements SubmitNodeCollector.CustomGeometryRendere
             " desenhos="+desenhos+" mistos="+mistos+" externos="+externos+" entradas="+cache.size()+" original="+(desativado||compatibilidade));
     }
     public static void devolver(){
-        if(pendentes.isEmpty())return;
+        var retorno=Instancias.recolher();
+        if(pendentes.isEmpty()&&retorno==null)return;
         var antigos=List.copyOf(pendentes);pendentes.clear();
-        RenderSystem.queueFencedTask(()->antigos.forEach(GpuBuffer::close));
+        RenderSystem.queueFencedTask(()->{
+            antigos.forEach(GpuBuffer::close);
+            if(retorno!=null)retorno.run();
+        });
     }
     public static void limpar(){
         cache.values().forEach(Entrada::liberar);cache.clear();Instancias.limpar();devolver();
