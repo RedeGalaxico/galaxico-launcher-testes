@@ -35,3 +35,11 @@ No fim de /gxperf medir, consulte [GX_GPU] no log. Os contadores são acumulados
 ## Revisão 1 do pacote de testes 2.8.1-testes.3
 
 O manifesto usa G1GC para reduzir as pausas de alocação na abertura do jogo. O limite continua em 9 GiB e o mod é o mesmo da primeira publicação. A troca do coletor vale para instalações que leem os argumentos Java do manifesto. O CurseForge recebe o limite de memória e mantém a própria configuração de Java.
+
+## Cliente de testes 2.8.1-testes.4
+
+A Doca 06 permite repetir a mesma cena retirando um componente de cada vez. Compare /gxperf misto com /gxperf misto semnaves, /gxperf misto semtrajes, /gxperf misto semfauna e /gxperf misto semefeitos. Use /gxperf medir depois de estabilizar a câmera. Para terminar, use /gxperf sair.
+
+O cliente conserva os desenhos de outras entidades quando encontra as naves no mesmo grupo. Em materiais compatíveis, guarda a malha opaca no espaço do modelo, agrupa instâncias separadas e atualiza matrizes, cores e iluminação por quadro. Isso inclui trajes sem encantamento e naves estacionadas sem piloto. Vidro, emissão adicional e efeitos continuam nos passes originais. O desenho conserva as animações e as amostras de luz são compartilhadas só dentro do mesmo quadro. A oclusão de naves verifica uma seção sólida na frente de todo o casco. As texturas mantêm os mesmos oito ZIPs. O cliente guarda a largura selecionada para cada atlas e valida novamente o encaixe dos sprites.
+
+[GX_INST] registra as malhas locais, reusos e agrupamentos. [GX_GPU] mede o cache por posição usado na compatibilidade. Os contadores são cumulativos e um dos caminhos pode registrar zero enquanto o outro está ativo. Os dois compartilham o limite de 192 MiB para geometria. Com shaders externos do Iris, o cliente mantém a renderização original. Para diagnóstico, use -Dgalaxico.testes.semInstancias=true para isolar o cache por posição, -Dgalaxico.testes.loteAntigo=true para simular a regra anterior de grupos ou -Dgalaxico.testes.semOclusao=true para desligar a verificação de parede.

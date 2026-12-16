@@ -41,7 +41,7 @@ public final class Modelo {
     public final int[] brilhos;
     private final int[] tecidoDoOsso;
     private final boolean[] pulsa;
-    private final float[][] foscos, acesos;
+    final float[][] foscos, acesos;
 
     /** Aparência escolhida para o item: planeta/peca (versão 1) ou planeta/vN/peca. */
     public static Modelo doItem(ItemStack pilha, int peca) {

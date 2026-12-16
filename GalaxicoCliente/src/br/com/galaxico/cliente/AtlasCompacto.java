@@ -49,6 +49,32 @@ public final class AtlasCompacto extends Stitcher<SpriteContents> {
         }
         return new Plano(alinhar(usado),alinhar(topo),x,y);
     }
+    // Persistir só a largura vencedora. Sempre refazer e validar cada posição, inclusive no acerto.
+    private java.nio.file.Path arquivo(){
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("galaxico-cache")
+            .resolve(id.endsWith("items.png")?"faixas-itens-v1":"faixas-blocos-v1");
+    }
+    private int larguraAnterior(long assinatura){
+        try{
+            var p=arquivo();
+            if(!java.nio.file.Files.isRegularFile(p,java.nio.file.LinkOption.NOFOLLOW_LINKS)||
+                java.nio.file.Files.size(p)>48)return 0;
+            String[] partes=java.nio.file.Files.readString(p).split(" ");
+            if(Long.parseLong(partes[0])==assinatura)return Integer.parseInt(partes[1]);
+        }catch(Exception ignorada){}
+        return 0;
+    }
+    private void salvar(long assinatura,int largura){
+        try{
+            var p=arquivo();var pasta=java.nio.file.Files.createDirectories(p.getParent());
+            if(!pasta.toAbsolutePath().normalize().equals(pasta.toRealPath()))return;
+            var f=java.nio.file.Files.createTempFile(pasta,"faixas-",".tmp");
+            try{
+                java.nio.file.Files.writeString(f,assinatura+" "+largura);
+                java.nio.file.Files.move(f,p,java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }finally{java.nio.file.Files.deleteIfExists(f);}
+        }catch(Exception ignorada){}
+    }
     @Override public void stitch(){
         super.stitch();
         int w=super.getWidth(),h=super.getHeight();
@@ -60,14 +86,25 @@ public final class AtlasCompacto extends Stitcher<SpriteContents> {
         long pixels=0;
         for(Peca p:ordem)pixels+=(long)p.w*p.h;
         int raiz=alinhar((int)Math.ceil(Math.sqrt(pixels)));
-        for(int largura:new int[]{w,h,raiz,alinhar(raiz*5/4),alinhar(raiz*3/2),alinhar(raiz*7/4)}){
+        long assinatura=area*31+limite;
+        for(Peca p:ordem)assinatura=assinatura*0x100000001b3L+((long)p.w<<32)+p.h;
+        int anterior=larguraAnterior(assinatura),melhor=0;
+        int[] larguras={w,h,raiz,alinhar(raiz*5/4),alinhar(raiz*3/2),alinhar(raiz*7/4)};
+        if(anterior!=0){
+            boolean candidata=false;
+            for(int v:larguras)if(v==anterior&&v>0&&v<=limite)candidata=true;
+            if(!candidata)anterior=0;
+        }
+        for(int largura:larguras){
+            if(anterior>0&&largura!=anterior)continue;
             if(largura<=0||largura>limite)continue;
             Plano candidato=montar(ordem,largura);
             if(candidato!=null && candidato.w<=limite && candidato.h<=limite &&
-               candidato.area()>=pixels && candidato.area()<(plano==null?area:plano.area()))plano=candidato;
+               candidato.area()>=pixels && candidato.area()<(plano==null?area:plano.area())){plano=candidato;melhor=largura;}
         }
         if(plano==null){dados.clear();return;}
-        System.out.println("[GX_ATLAS] "+id+" "+w+"x"+h+" -> "+plano.w+"x"+plano.h+
+        if(anterior==0)salvar(assinatura,melhor);
+        System.out.println("[GX_ATLAS] larguraReutilizada="+(anterior>0)+" "+id+" "+w+"x"+h+" -> "+plano.w+"x"+plano.h+
             " sprites="+dados.size()+" pixelsComBorda="+pixels+" bytesRGBA8Poupados="+((area-plano.area())*4));
     }
     @Override public int getWidth(){return plano==null?super.getWidth():plano.w;}

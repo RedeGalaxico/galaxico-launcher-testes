@@ -1,7 +1,7 @@
 {
-  "tag": "v2.8.1-testes.3-mc26.3-r1",
+  "tag": "v2.8.1-testes.4-mc26.3",
   "launcher": "1.4.0",
   "minecraft": "26.3",
-  "mod": "2.8.1-testes.3",
-  "jar_sha256": "86b21c1f15bc662a1b732c7b5c09c137ad10260df23caa5cf9ffb144c7bbf46d"
+  "mod": "2.8.1-testes.4",
+  "jar_sha256": "3b56075257ca7c5a8a9e1c431d5be86aac21c27cb3155c466c2e9dafa076cbf2"
 }

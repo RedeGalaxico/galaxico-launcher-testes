@@ -127,6 +127,7 @@ public final class AgulhaCliente {
     public static boolean pilotando(int id){return find(id)!=null||VagaLumeCliente.pilotando(id);}
     public static boolean local(){var p=Minecraft.getInstance().player;return p!=null&&p.isPassenger()&&pilotando(p.getId());}
     static void render(LevelRenderContext ctx){
+        LuzesNaves.Malha.novoQuadro();
         FrotaGpu.quadro();
         br.com.galaxico.cliente.Medicao.quadro();
         if(!live())return;
@@ -313,6 +314,8 @@ public final class AgulhaCliente {
             var frustum=ctx.levelState().cameraRenderState.cullFrustum;
             boolean oculto=!own&&latest.pilot<0&&latest.phase==0&&dist>16*16&&frustum!=null
                 && !frustum.isVisible(new net.minecraft.world.phys.AABB(cur.x-16,cur.y-16,cur.z-16,cur.x+16,cur.y+16,cur.z+16));
+            if(!oculto&&!own&&latest.pilot<0&&latest.phase==0)
+                oculto=Parede.cobre(cam,cur.x,cur.y,cur.z);
             luzes.iniciar(bones,cam,paint,dist,now);
             for(Model model:models){
                 int bit=1<<model.id;
@@ -388,7 +391,7 @@ public final class AgulhaCliente {
             var texture=painted?model.gray:model.texture;
             var opaco=RenderTypes.entityCutout(texture);
             if(latest.phase==0&&latest.pilot<0){
-                queue.submitCustomGeometry(stack,opaco,new FrotaGpu(this,model,painted,model.ativos[0],parts,paint,bones,ambiente.luz()[0],false,
+                queue.submitCustomGeometry(stack,opaco,new FrotaGpu(this,model,painted,model.ativos[0],parts,paint,bones,ambiente,false,
                     (pose,out,ini,fim)->geometry(pose,out,bones,0,model,painted,ambiente,ini,fim)));
             }else queue.submitCustomGeometry(stack,opaco,(pose,out)->geometry(pose.pose(),out,bones,0,model,painted,ambiente));
             queue.order(1).submitCustomGeometry(stack,RenderTypes.eyes(texture),(pose,out)->geometry(pose.pose(),out,bones,1,model,painted,ambiente));
