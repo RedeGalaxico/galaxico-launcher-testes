@@ -59,3 +59,11 @@ Os logs [GX_RAM] e [GX_ATLAS] permitem conferir a carga. Para diagnóstico indiv
 O cliente envia os atlas em lotes, guarda cópias compactadas sem perdas e usa os PNGs originais de fontes até o envio à GPU. Variantes de itens dividem listas de faces e limites. Modelos grandes recuperam as coordenadas e os UVs completos antes da primeira exibição. O cache local em `galaxico-cache/faces-v1` guarda até 512 arquivos de 256 KiB, confere todos os bytes contra a geometria atual e pode ser reconstruído. Os materiais e as animações vêm da carga atual.
 
 O pacote define 6 GiB de heap máximo. O consumo total do processo inclui memória nativa e recursos gráficos. O teto de RAM residente de 8 GiB usado na simulação pertence apenas ao laboratório. O CurseForge recebe o limite de heap e mantém seus demais argumentos Java. Em Windows, o mod seleciona o alocador do sistema para LWJGL antes da carga quando a propriedade ainda não foi definida. Os oito arquivos de texturas não mudaram.
+
+## 2.8.1-testes.7 · Qualidade das naves
+
+No Galáxico Testes 1.5.0, abra **Qualidade** antes de jogar. Selecione **Alta** (padrão) ou **Baixa** em **Naves**. Em **Agulha** e **Vaga-Lume**, deixe **Seguir Naves** para acompanhar a opção geral ou defina uma exceção para cada família. Clique em **Salvar** e inicie o Minecraft. Se já estava jogando, feche e reabra o jogo. Para voltar ao original, escolha Alta e deixe as duas famílias em Seguir Naves.
+
+A qualidade baixa usa cinco malhas da Agulha e oito da Vaga-Lume com menos detalhes pequenos. A resolução das texturas é a mesma. As opções afetam apenas as naves que o mod desenha. A pilha de oito partes, as regras, o movimento e as colisões continuam a cargo do servidor. O mod sem preferências ou sem a malha leve usa a original.
+
+A preferência fica em `%APPDATA%/.galaxico-testes/launcher/qualidade.properties`. A chave `naves` usa `alta` ou `baixa`. As exceções são `naves.agulha` e `naves.vagalume`. Omitir uma exceção faz a família herdar o valor geral. As categorias futuras terão chaves próprias. O arquivo não altera o perfil oficial.
