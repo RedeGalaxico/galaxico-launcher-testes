@@ -77,6 +77,7 @@ public final class AtlasCompacto extends Stitcher<SpriteContents> {
     }
     private record Assinatura(int w,int h,int borda,long crc){}
     private static com.mojang.blaze3d.platform.NativeImage imagem(Peca p){
+        ((ImagemFria)(Object)p.sprite).gx$restaurar();
         return ((br.com.galaxico.cliente.mixin.ImagemSprite)(Object)p.sprite).galaxico$imagem();
     }
     // O CRC só seleciona candidatos. O compartilhamento exige igualdade de todos os bytes.

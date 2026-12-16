@@ -4,7 +4,7 @@
   "minecraft": "26.3",
   "fabricLoader": "0.19.5",
   "nomeInstalacao": "Galáxico Testes",
-  "javaArgs": "-Xms2G -Xmx9G -XX:+UseG1GC",
+  "javaArgs": "-Xms2G -Xmx6G -XX:+UseG1GC",
   "servidor": {
     "nome": "Galáxico Testes",
     "endereco": "127.0.0.1:25566"

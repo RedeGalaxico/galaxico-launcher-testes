@@ -53,3 +53,9 @@ Os atlas de itens e blocos em mip zero buscam encaixes menores. Sprites estátic
 A malha local usa 48 bytes por vértice. Posições, normais e coordenadas de textura preservam a precisão original. Os endereços das instâncias são constantes por malha. O cliente reutiliza os buffers de parâmetros dos equipamentos depois da confirmação de término pela GPU e guarda até 8 MiB disponíveis para os próximos quadros. A recarga de recursos invalida os buffers guardados.
 
 Os logs [GX_RAM] e [GX_ATLAS] permitem conferir a carga. Para diagnóstico individual, os argumentos Java -Dgalaxico.testes.semIndice=true e -Dgalaxico.testes.semCompartilhar=true desligam o índice temporário de pacotes e o compartilhamento de modelos, respectivamente. -Dgalaxico.testes.atlasOriginal=true seleciona os atlas originais do Minecraft. O perfil padrão dispensa essas opções. A versão mantém os oito pacotes, o limite de heap e a resolução das texturas.
+
+## 2.8.1-testes.6
+
+O cliente envia os atlas em lotes, guarda cópias compactadas sem perdas e usa os PNGs originais de fontes até o envio à GPU. Variantes de itens dividem listas de faces e limites. Modelos grandes recuperam as coordenadas e os UVs completos antes da primeira exibição. O cache local em `galaxico-cache/faces-v1` guarda até 512 arquivos de 256 KiB, confere todos os bytes contra a geometria atual e pode ser reconstruído. Os materiais e as animações vêm da carga atual.
+
+O pacote define 6 GiB de heap máximo. O consumo total do processo inclui memória nativa e recursos gráficos. O teto de RAM residente de 8 GiB usado na simulação pertence apenas ao laboratório. O CurseForge recebe o limite de heap e mantém seus demais argumentos Java. Em Windows, o mod seleciona o alocador do sistema para LWJGL antes da carga quando a propriedade ainda não foi definida. Os oito arquivos de texturas não mudaram.

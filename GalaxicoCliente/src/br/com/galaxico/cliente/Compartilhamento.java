@@ -1,5 +1,8 @@
 package br.com.galaxico.cliente;
 
+import java.util.List;
+import org.joml.Matrix4fc;
+import net.minecraft.client.renderer.item.ModelRenderProperties;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.client.resources.model.cuboid.CuboidFace;
@@ -26,6 +29,9 @@ public final class Compartilhamento {
         }
     }
     private static final class Carga {
+        final Tabela<Matrix4fc> matrizes=new Tabela<>(16);
+        final Tabela<ModelRenderProperties> propriedades=new Tabela<>(16);
+        final Tabela<List<?>> cores=new Tabela<>(16);
         final Tabela<CuboidFace> faces=new Tabela<>(18);
         final Tabela<String> nomes=new Tabela<>(13);
         final Tabela<UnbakedGeometry> formas=new Tabela<>(15);
@@ -47,9 +53,21 @@ public final class Compartilhamento {
     public static BakedQuad quad(BakedQuad q){
         var c=atual;return c==null?q:c.quads.obter(q);
     }
+    public static Matrix4fc matriz(Matrix4fc v){
+        var c=atual;return c==null||v==null?v:c.matrizes.obter(v);
+    }
+    public static ModelRenderProperties propriedades(ModelRenderProperties v){
+        var c=atual;return c==null?v:c.propriedades.obter(v);
+    }
+    public static List<?> cores(List<?> v){
+        var c=atual;
+        if(c==null||v.isEmpty()||v.size()>8)return v;
+        for(var cor:v)if(!(cor instanceof net.minecraft.client.color.item.Constant))return v;
+        return c.cores.obter(v);
+    }
     public static void concluir(){
         var c=atual;atual=null;
         if(c!=null)System.out.println("[GX_RAM] faces="+c.faces.acertos+" formas="+c.formas.acertos+
-            " nomes="+c.nomes.acertos+" quads="+c.quads.acertos);
+            " nomes="+c.nomes.acertos+" quads="+c.quads.acertos+" matrizes="+c.matrizes.acertos+" cores="+c.cores.acertos+" props="+c.propriedades.acertos);
     }
 }
