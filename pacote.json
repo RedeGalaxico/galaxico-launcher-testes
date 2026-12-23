@@ -1,10 +1,10 @@
 {
   "repositorio": "RedeGalaxico/galaxico-launcher-testes",
-  "launcher": "1.5.16",
+  "launcher": "1.5.17",
   "minecraft": "26.3",
   "fabricLoader": "0.19.5",
   "nomeInstalacao": "Galáxico Testes",
-  "javaArgs": "-Xms2G -Xmx6G -XX:+UseG1GC",
+  "javaArgs": "-Xms256M -Xmx7G -XX:+UseG1GC",
   "servidor": {
     "nome": "Galáxico Testes",
     "endereco": "127.0.0.1:25566"

@@ -56,6 +56,13 @@ abstract class Especial extends Contas {
         if (dt <= 0) return;
         for (int n = Math.max(1, (int) Math.ceil(dt * 60 - .01)), k = n; k > 0; k--) { passoDt = dt / n; passo(passoDt); }
     }
+    private boolean iniciada;
+    /** Várias armaduras criam seu estado no primeiro passo. O primeiro quadro pode chegar antes dele, com dt 0. */
+    final void iniciar() {
+        if (iniciada) return;
+        iniciada = true;
+        avancar(1e-4);
+    }
     final double ap2(double a, double b, double t) { return a + (b - a) * (1 - Math.exp(-t * passoDt)); }
     /** Quanto a coxa empurra um pano de trás: 1 direita, -1 esquerda. */
     final double empurraTras(double perna) {

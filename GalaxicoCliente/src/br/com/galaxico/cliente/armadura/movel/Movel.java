@@ -27,6 +27,12 @@ public final class Movel {
     private double espera, batida, faseAntes;
     private long antes;
 
+    // Os retângulos das partículas valem por alguns milésimos: o corpo os leva junto e o rastro fica parado no mundo.
+    private static final boolean SEMPRE = Boolean.getBoolean("galaxico.otimizacao.armadurasInteiras");
+    private long feitas;
+    private int pecasFeitas, corteFeito;
+    private double[] rastroFeito;
+
     private Movel(Modelo modelo, Especial e) {
         this.modelo = modelo;
         this.e = e;
@@ -78,6 +84,7 @@ public final class Movel {
 
     /** Pose dos ossos móveis. partes: as 6 partes do boneco em unidades do modelo; juntas em radianos; pano: 4 valores por tecido. */
     public void posar(Matrix4f[] partes, float[] juntas, float[] pano) {
+        e.iniciar();
         e.limparPose();
         var a = new Vector3f();
         for (var o : modelo.ossos) {
@@ -133,6 +140,14 @@ public final class Movel {
         double d2 = Contas.pe(centro, centro);
         boolean mundo = Math.abs(cam.x + base.m30() - corpo.x) < 3 && Math.abs(cam.y + base.m31() - corpo.y) < 4 && Math.abs(cam.z + base.m32() - corpo.z) < 3;
         if (mundo && d2 > LONGE2) return;
+        boolean proprio = this != PARADOS.get(modelo);
+        long agora = System.nanoTime(), validade = SEMPRE || !mundo || !proprio ? 0 : d2 < 36 ? 8_000_000L : d2 < DETALHE2 ? 24_000_000L : 48_000_000L;
+        if (validade > 0 && feitas != 0 && agora - feitas < validade && pecas == pecasFeitas) {
+            double[] J = rastroFeito == null ? null : rastroFeito.clone();
+            if (J != null) { J[3] -= cam.x; J[7] -= cam.y; J[11] -= cam.z; }
+            enviar(pilha, fila, F, J, corteFeito);
+            return;
+        }
         double[] dir = {1, 0, 0}, cima = {0, F[5] > 0 ? -1 : 1, 0}, olho = null;
         if (mundo) {
             var l = camera.leftVector(); var u = camera.upVector();
@@ -146,7 +161,7 @@ public final class Movel {
         else e.perto();
         int corte = e.total;
         double[] J = null;
-        if (mundo && corpo instanceof AvatarRenderState av && this != PARADOS.get(modelo)) {
+        if (mundo && corpo instanceof AvatarRenderState av && proprio) {
             double tam = .9375 / 16 * Math.max(.05, av.scale * av.ageScale), g = Math.toRadians(180 - av.bodyRot), c = Math.cos(g), s = Math.sin(g);
             J = new double[]{-c * tam, 0, s * tam, corpo.x, 0, -tam, 0, corpo.y + 24.016 * tam, s * tam, 0, c * tam, corpo.z};
             var W = F.clone();
@@ -157,13 +172,16 @@ public final class Movel {
                 olhar(J, dir, cima, olho);
                 e.rastro(J);
             }
+            rastroFeito = J.clone();
             J[3] -= cam.x; J[7] -= cam.y; J[11] -= cam.z;
-        }
+        } else rastroFeito = null;
+        corteFeito = corte; pecasFeitas = pecas; feitas = validade > 0 ? agora : 0;
         enviar(pilha, fila, F, J, corte);
     }
 
     /** Partículas dos braços em primeira pessoa: ossos já no espaço da câmera, nulos fora do braço desenhado. */
     public void primeiraPessoa(Matrix4f[] ossos, PoseStack pilha, SubmitNodeCollector fila) {
+        feitas = 0;
         // o referencial das partículas tem y para baixo; o da câmera, para cima
         var vira = new Matrix4f().scaling(16, -16, -16);
         for (int i = 0; i < ossos.length; i++) e.matrizes[i] = ossos[i] == null ? null : linhas(new Matrix4f(vira).mul(ossos[i]));

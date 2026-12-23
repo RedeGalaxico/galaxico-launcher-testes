@@ -95,6 +95,55 @@ public final class Modelo {
     private final boolean[] comLuz=new boolean[PECAS.length];
     private int[] comFaces,emissivos;
 
+    // Menor lado médio das faces mantidas em cada nível, em unidades do modelo. O nível 0 é a malha inteira.
+    private static final float[] CORTES = {0, 1 / 3f, .6f, 1};
+    private final Modelo[] niveis = new Modelo[CORTES.length];
+
+    /** Nível em que só saem faces menores que um pixel. unidade: tamanho de 1/16 de bloco na tela, em pixels. */
+    public static int nivel(float unidade) {
+        for (int i = CORTES.length - 1; i > 0; i--) if (CORTES[i] * unidade <= .85f) return i;
+        return 0;
+    }
+
+    public Modelo detalhe(int nivel) {
+        if (nivel <= 0) return this;
+        if (niveis[nivel] == null) niveis[nivel] = new Modelo(this, CORTES[nivel]);
+        return niveis[nivel];
+    }
+
+    /** A mesma armadura sem as faces pequenas. A ordem das outras não muda, para não alterar as que ficam no mesmo plano. */
+    private Modelo(Modelo m, float corte) {
+        id = m.id; movel = m.movel; textura = m.textura; ossos = m.ossos; tecidos = m.tecidos; brilhos = m.brilhos;
+        tecidoDoOsso = m.tecidoDoOsso; pulsa = m.pulsa; panosFlex = m.panosFlex; panosAcesos = m.panosAcesos; flexiveis = m.flexiveis;
+        System.arraycopy(m.porPeca, 0, porPeca, 0, porPeca.length);
+        System.arraycopy(m.comLuz, 0, comLuz, 0, comLuz.length);
+        System.arraycopy(m.pecaFlex, 0, pecaFlex, 0, pecaFlex.length);
+        foscos = new float[ossos.length][];
+        acesos = new float[ossos.length][];
+        for (int i = 0; i < ossos.length; i++) {
+            foscos[i] = panosFlex[i] != null ? m.foscos[i] : maiores(m.foscos[i], corte);
+            acesos[i] = panosFlex[i] != null ? m.acesos[i] : maiores(m.acesos[i], corte);
+        }
+        comFaces = java.util.stream.IntStream.range(0, ossos.length).filter(i -> foscos[i].length > 0).toArray();
+        emissivos = java.util.stream.IntStream.range(0, ossos.length).filter(i -> acesos[i].length > 0).toArray();
+    }
+
+    private static float[] maiores(float[] d, float corte) {
+        var saida = new float[d.length];
+        int n = 0;
+        float minima = 4 * corte * corte * corte * corte; // compara o quadrado do dobro da área
+        for (int q = 0; q < d.length; q += QUAD) {
+            int a = q + 3, b = a + 5, c = b + 5, e = c + 5;
+            float x = d[c] - d[a], y = d[c + 1] - d[a + 1], z = d[c + 2] - d[a + 2];
+            float u = d[e] - d[b], v = d[e + 1] - d[b + 1], w = d[e + 2] - d[b + 2];
+            float p = y * w - z * v, r = z * u - x * w, s = x * v - y * u;
+            if (p * p + r * r + s * s < minima) continue;
+            System.arraycopy(d, q, saida, n, QUAD);
+            n += QUAD;
+        }
+        return n == d.length ? d : java.util.Arrays.copyOf(saida, n);
+    }
+
     private final MalhaPano[] panosFlex,panosAcesos;
     private final int[] flexiveis;
     private final boolean[] pecaFlex = new boolean[4];
@@ -255,6 +304,7 @@ public final class Modelo {
     }
 
     public void desenhar(PoseStack.Pose pose, VertexConsumer saida, Matrix4f[] matrizes, boolean luz, int claridade, int camada) {
+        if (flexiveis.length == 0 && EmBloco.desenhar(saida, pose.pose(), matrizes, luz ? emissivos : comFaces, luz ? acesos : foscos, luz ? LightCoordsUtil.FULL_BRIGHT : claridade, camada)) return;
         var m = new Matrix4f();
         for (int i : (luz?emissivos:comFaces)) {
             var dados = luz ? acesos[i] : foscos[i];
@@ -265,6 +315,17 @@ public final class Modelo {
             }
             pose.pose().mul(matrizes[i], m);
             emitir(saida, m, dados, luz ? LightCoordsUtil.FULL_BRIGHT : claridade, camada);
+        }
+    }
+
+    boolean temPano() { return flexiveis.length > 0; }
+
+    /** Malha da peça sem pose. A camada guarda o osso e, no bit 10, se a face tem luz própria. */
+    void emRepouso(VertexConsumer saida, int peca) {
+        var um = new Matrix4f();
+        for (int i : porPeca[peca]) {
+            if (foscos[i].length > 0) emitir(saida, um, foscos[i], 0, i);
+            if (acesos[i].length > 0) emitir(saida, um, acesos[i], 0, i | 1024);
         }
     }
 

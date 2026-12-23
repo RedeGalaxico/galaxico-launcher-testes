@@ -92,6 +92,23 @@ public final class Desenho {
         }else m.translate(0,10,0);
         partes[6+lado]=partes[8+lado]=m;
     }
+    private static final boolean INTEIRAS = Boolean.getBoolean("galaxico.otimizacao.armadurasInteiras");
+    /** Detalhe pela distância até a câmera. Fora do mundo (inventário) devolve -1: malha inteira. */
+    private static int nivel(PoseStack pilha, HumanoidRenderState estado) {
+        if (INTEIRAS) return 0;
+        // Um ponto do mapa de sombras é maior que as faces cortadas aqui. A pose vem girada pelo sol: não dá para medir distância.
+        if (EfeitosNaris.sombra()) return 1;
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var camera = mc.gameRenderer.mainCamera();
+        var cam = camera.position();
+        var p = pilha.last().pose();
+        if (Math.abs(cam.x + p.m30() - estado.x) > 3 || Math.abs(cam.y + p.m31() - estado.y) > 4 || Math.abs(cam.z + p.m32() - estado.z) > 3) return -1;
+        // o bloco mais próximo do corpo define o nível
+        double d = Math.max(.5, Math.sqrt(p.m30() * p.m30() + p.m31() * p.m31() + p.m32() * p.m32()) - 1.5);
+        double tan = Math.tan(Math.toRadians(Math.clamp(camera.getFov(), 5, 110)) / 2);
+        float unidade = (float) (mc.gameRenderer.mainRenderTarget().height / (2 * tan * d) / 16 * Math.max(1, estado.scale));
+        return Modelo.nivel(unidade);
+    }
     public static void vestir(HumanoidModel<?> boneco, PoseStack pilha, SubmitNodeCollector fila, int claridade, HumanoidRenderState estado) {
         br.com.galaxico.cliente.anim.ManoplaVestida.corpo(boneco,pilha,fila,claridade,estado);
         var vestido = (Vestido) estado;
@@ -107,10 +124,11 @@ public final class Desenho {
         var juntas = Esqueleto.juntas(boneco);
         int camada = LivingEntityRenderer.getOverlayCoords(estado, 0);
         var moveis = moveis(vestido, boneco, juntas);
+        int nivel = nivel(pilha, estado);
         for (int i = 0; i < pecas.length; i++) {
             if (pecas[i] == null) continue;
             var matrizes = pecas[i].matrizes(i, partes, juntas, vestido.galaxico$panos()[i], estado.ageInTicks, null, moveis[i]);
-            enviar(pecas[i], i, matrizes, pilha, fila, claridade, camada, vestido.galaxico$encantadas()[i]);
+            enviar(pecas[i].detalhe(Math.max(0, nivel)), i, matrizes, pilha, fila, claridade, camada, vestido.galaxico$encantadas()[i], nivel >= 0);
             if (moveis[i] == null) EfeitosNaris.enviar(pecas[i], i, matrizes, pilha, fila, estado.ageInTicks, vestido.galaxico$panos()[i], estado);
         }
         if (!EfeitosNaris.sombra()) for (int i = 0; i < moveis.length; i++) {
@@ -130,20 +148,24 @@ public final class Desenho {
     }
 
     public static void enviar(Modelo modelo, int peca, Matrix4f[] ossos, PoseStack pilha, SubmitNodeCollector fila,
-                              int claridade, int camada, boolean encantada) {
+                              int claridade, int camada, boolean encantada) { enviar(modelo, peca, ossos, pilha, fila, claridade, camada, encantada, false); }
+    private static void enviar(Modelo modelo, int peca, Matrix4f[] ossos, PoseStack pilha, SubmitNodeCollector fila,
+                              int claridade, int camada, boolean encantada, boolean naPlaca) {
         var tipo = encantada ? RenderTypes.armorCutoutNoCullGlint(modelo.textura) : RenderTypes.entityCutout(modelo.textura);
         boolean luz = modelo.temLuz(peca);
         var solidos = modelo.rigidos(ossos,peca);
         net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer original = (pose, saida) -> {
+            if (naPlaca && MalhaPlaca.pedir(modelo, peca, tipo, pose.pose(), solidos, claridade, camada)) return;
             modelo.desenhar(pose, saida, solidos, false, claridade, camada);
             if (luz) modelo.desenhar(pose, saida, solidos, true, claridade, camada);
         };
-        fila.submitCustomGeometry(pilha,tipo,encantada?original:new br.com.galaxico.cliente.jetpack.Instancias(modelo,solidos,modelo.foscos,luz?modelo.acesos:null,null,claridade,camada,original));
+        fila.submitCustomGeometry(pilha,tipo,encantada&&INTEIRAS?original:new br.com.galaxico.cliente.jetpack.Instancias(modelo,solidos,modelo.foscos,luz?modelo.acesos:null,null,claridade,camada,original));
         if(solidos!=ossos)fila.submitCustomGeometry(pilha,tipo,
             (pose,saida)->{modelo.desenharPanos(pose,saida,ossos,claridade,camada);
                 if(luz)modelo.desenharBordados(pose,saida,ossos,camada);});
         // Segunda passada só com as luzes: é a que os shaders reconhecem como emissiva.
-        if (luz) fila.order(1).submitCustomGeometry(pilha, RenderTypes.eyes(modelo.textura),
+        // Sem shader estas faces já saíram com brilho pleno e a cópia não muda nenhum pixel. O encanto passa por cima, então ela fica.
+        if (luz && (encantada || INTEIRAS || br.com.galaxico.cliente.jetpack.FrotaGpu.comShader()) && !EfeitosNaris.sombra()) fila.order(1).submitCustomGeometry(pilha, RenderTypes.eyes(modelo.textura),
             (pose, saida) -> {modelo.desenhar(pose,saida,solidos,true,claridade,camada);
                 if(solidos!=ossos)modelo.desenharBordados(pose,saida,ossos,camada);});
     }

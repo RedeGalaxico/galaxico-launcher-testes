@@ -24,6 +24,16 @@ O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o per
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
 
+## Cliente de testes 2.10.48-testes.2 · Correções e desempenho
+
+- As armaduras e naves não perdem mais o modelo quando os recursos são recarregados no meio do jogo. `ProgramaLocal` guardava o programa gráfico compilado, que o jogo destrói na recarga. Agora guarda só a receita.
+- As nuvens não acompanham mais o balanço da câmera ao andar.
+- Modo compatível: uma inicialização interrompida não desliga mais a aceleração. São necessárias duas seguidas, ou uma falha gráfica registrada.
+- Armaduras: faces menores que um pixel não são desenhadas de longe, peças encantadas usam a malha guardada na placa de vídeo, a passada das luzes só existe com shaders e as partículas dos outros jogadores são refeitas em intervalos curtos. `-Dgalaxico.otimizacao.armadurasInteiras=true` volta ao desenho completo para comparação.
+- Armaduras com shaders do Iris: a malha fica na placa de vídeo e um cálculo na própria placa a põe na pose do quadro (`armadura/MalhaPlaca.java`). O processador envia uma matriz por osso em vez de reescrever cada vértice. A sombra usa a malha sem as faces menores que um ponto do mapa de sombras. Se a placa não suportar, vale o emissor comum, que agora escreve em bloco pelo Sodium (`EmBloco`). `-Dgalaxico.otimizacao.semPlaca=true` desliga só este caminho. O log mostra [GX_PLACA].
+- O Alto-Forno não derruba mais o jogo no primeiro quadro em que outro jogador aparece com a armadura.
+- Launcher 1.5.17: a memória máxima padrão é 7 GB, com mínimo de 256 MB, e o jogador escolhe qualquer valor. A escolha fica em `memoria.mb` no `qualidade.properties` e vale para Minecraft Launcher, TLauncher e semelhantes, Prism, CurseForge e Modrinth App. O CurseForge e o Modrinth só aceitam a mudança fechados.
+
 ## Cliente de testes 2.10.48-testes.1 · Armaduras Tier 1
 
 O canal passa a usar a base de produção 2.10.47 e o launcher 1.5.16, com os nomes, as pastas e o servidor próprios dos testes. Traz as três armaduras Tier 1 de cada um dos oito planetas com os modelos novos, no lugar das aparências 8, 9 e 10 que já existiam.
