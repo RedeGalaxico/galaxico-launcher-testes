@@ -21,6 +21,7 @@ import net.minecraft.resources.Identifier;
 /** Melhorias visuais do servidor Galáxico. O servidor funciona igual para quem joga sem o mod. */
 public final class GalaxicoCliente implements ClientModInitializer {
     private static boolean apresentado;
+    private static boolean confirmouMenu;
     private static KeyMapping teclaAnimacoes, teclaMaos;
 
     /** Avisa o servidor que este cliente desenha as armaduras sozinho. */
@@ -42,20 +43,12 @@ public final class GalaxicoCliente implements ClientModInitializer {
         };
         public Type<Pronto> type(){return TYPE;}
     }
-    public record Medir() implements CustomPacketPayload {
-        static final Type<Medir> TYPE=new Type<>(Identifier.fromNamespaceAndPath("galaxico","medir_v1"));
-        static final StreamCodec<FriendlyByteBuf,Medir> CODEC=new StreamCodec<>(){
-            public Medir decode(FriendlyByteBuf b){b.readByte();return new Medir();}
-            public void encode(FriendlyByteBuf b,Medir p){b.writeByte(1);}
-        };
-        public Type<Medir> type(){return TYPE;}
-    }
-    @Override public void onInitializeClient() {
+    @Override public void onInitializeClient() { br.com.galaxico.cliente.anim.FerrumFX.init();
         Opcoes.carregar();
         PayloadTypeRegistry.serverboundPlay().register(Pronto.TYPE,Pronto.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(Medir.TYPE,Medir.CODEC);
-        ClientPlayNetworking.registerGlobalReceiver(Medir.TYPE,(p,ctx)->Medicao.iniciar());
         JetpackClient.register();
+        Animador.registrarVoo();
+        br.com.galaxico.cliente.anim.PoseCompartilhada.registrar();
         br.com.galaxico.cliente.jetpack.AgulhaCliente.register();
         br.com.galaxico.cliente.itens.Itens3D.registrar();
         var grupo = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("galaxico", "visual"));
@@ -65,13 +58,19 @@ public final class GalaxicoCliente implements ClientModInitializer {
             InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), grupo));
         PayloadTypeRegistry.serverboundPlay().register(Ola.TYPE, Ola.CODEC);
         ClientPlayConnectionEvents.DISCONNECT.register((rede, cliente) -> cliente.execute(() -> {
-            apresentado = false; verificado=false; Medicao.parar(); br.com.galaxico.cliente.jetpack.FrotaGpu.limpar();
+            apresentado = false; verificado=false; br.com.galaxico.cliente.jetpack.FrotaGpu.limpar();
             Animador.limpar();
         }));
         ClientTickEvents.END_CLIENT_TICK.register(GalaxicoCliente::tick);
     }
 
     private static void tick(Minecraft cliente) {
+        br.com.galaxico.cliente.anim.PoseCompartilhada.tick(cliente);
+        if (!confirmouMenu && cliente.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen
+            && cliente.gui.overlay() == null) {
+            confirmouMenu = true;
+            CompatibilidadeGrafica.menuCarregado();
+        }
         if (cliente.player == null) return;
         if(!verificado && ClientPlayNetworking.canSend(Pronto.TYPE)){
             verificado=true;

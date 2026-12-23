@@ -14,7 +14,7 @@ abstract class ArquivoMixin {
     @Redirect(method="listResources", at=@At(value="INVOKE",target="Ljava/util/zip/ZipFile;entries()Ljava/util/Enumeration;"))
     private Enumeration<? extends ZipEntry> gxListar(ZipFile zip,PackType tipo,String ns,String caminho,PackResources.ResourceOutput saida){
         if(!prefix.isEmpty()||tipo!=PackType.CLIENT_RESOURCES||
-           !((PackResources)(Object)this).packId().startsWith("galaxico_testes_"))return zip.entries();
+           !((PackResources)(Object)this).packId().startsWith("galaxico_oficial_"))return zip.entries();
         return IndicePacotes.listar(zip,ns);
     }
 }

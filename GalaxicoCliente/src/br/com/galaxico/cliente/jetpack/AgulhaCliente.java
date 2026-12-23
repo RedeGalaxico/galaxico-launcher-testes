@@ -129,7 +129,7 @@ public final class AgulhaCliente {
     static void render(LevelRenderContext ctx){
         LuzesNaves.Malha.novoQuadro();
         FrotaGpu.quadro();
-        br.com.galaxico.cliente.Medicao.quadro();
+
         if(!live())return;
         long now=System.nanoTime();
         cursor=Math.max(cursor,(now-epoch)/50000000.0-2.15);
@@ -142,6 +142,11 @@ public final class AgulhaCliente {
             double time=quadro!=null?quadro.tempo():own?Cabine.tempo(h.latest.tick,last,now):cursor;
             h.sample(time,now);
             h.draw(ctx,now,own,time);
+            if(own && h.latest.phase==2){
+                var a=h.hist[(int)(h.latest.tick-1)&7];
+                if(a!=null && a.tick+1==h.latest.tick)
+                    PoeiraOrbital.desenhar(ctx,h.latest.x-a.x,h.latest.y-a.y,h.latest.z-a.z);
+            }
         }
     }
     static final class Model {

@@ -124,7 +124,7 @@ namespace Galaxico.Launcher
                 t.InvokeMember("TargetPath", BindingFlags.SetProperty, null, a, new object[] { Exe });
                 t.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, a, new object[] { Pasta });
                 t.InvokeMember("IconLocation", BindingFlags.SetProperty, null, a, new object[] { Exe + ",0" });
-                t.InvokeMember("Description", BindingFlags.SetProperty, null, a, new object[] { "Instala e atualiza o Galáxico no Minecraft" });
+                t.InvokeMember("Description", BindingFlags.SetProperty, null, a, new object[] { "Instala e atualiza o Galáxico Testes no Minecraft" });
                 t.InvokeMember("Save", BindingFlags.InvokeMethod, null, a, null);
                 System.Runtime.InteropServices.Marshal.ReleaseComObject(a);
             }

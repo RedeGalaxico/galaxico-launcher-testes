@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
  * interior da região sólida já desenhada. A iluminação continua ativa. */
 final class Parede {
     private static final double R=22;
-    private static final boolean desligado=Boolean.getBoolean("galaxico.testes.semOclusao");
+    private static final boolean desligado=Boolean.getBoolean("galaxico.otimizacao.semOclusao");
     static boolean cobre(Vec3 cam,double x,double y,double z){
         if(desligado||!FrotaGpu.permiteOclusao())return false;
         double dx=x-cam.x,dy=y-cam.y,dz=z-cam.z;

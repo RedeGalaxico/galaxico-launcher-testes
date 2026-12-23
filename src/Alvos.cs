@@ -12,7 +12,8 @@ namespace Galaxico.Launcher
     class Contexto
     {
         public Opcoes Op;
-        public string Mc, Loader, VersaoFabric, Nome, JavaArgs, FabricJson;
+        public string Mc, Loader, VersaoFabric, Nome, JavaArgsPacote, FabricJson;
+        public bool Perfil16GB;
         public List<string> Arquivos = new List<string>();   // jars do pacote, em Op.Jogo\mods
         public string MrpackUrl, MrpackSha512, Pacote;
         public bool Offline;
@@ -21,7 +22,8 @@ namespace Galaxico.Launcher
         /// <summary>Pasta única com os mods do pacote (%APPDATA%\.galaxico-testes\mods).</summary>
         public string Mods { get { return Path.Combine(Op.Jogo, "mods"); } }
 
-        /// <summary>Ex. "9G".</summary>
+        public string JavaArgs { get { return Memoria.Aplicar(null, JavaArgsPacote, Perfil16GB); } }
+        public string Xms { get { return Memoria.Inicial(JavaArgs) ?? "2G"; } }
         public string Xmx { get { return Memoria.Maxima(JavaArgs) ?? "9G"; } }
 
         /// <summary>Argumentos do pacote sem -Xmx/-Xms (para launchers que têm campo próprio de memória).</summary>
@@ -30,7 +32,7 @@ namespace Galaxico.Launcher
         public string IdVersaoPropria { get { return "GalaxicoTestes-" + Mc; } }
     }
 
-    /// <summary>Um launcher onde o Galáxico pode ser instalado e aberto.</summary>
+    /// <summary>Um launcher onde o Galáxico Testes pode ser instalado e aberto.</summary>
     abstract class Alvo
     {
         public abstract string Id { get; }
@@ -114,7 +116,7 @@ namespace Galaxico.Launcher
 
         /// <summary>
         /// Versão própria "GalaxicoTestes-26.3" em &lt;pasta&gt;\versions: cópia do perfil do Fabric com outro id,
-        /// -Dfabric.addMods apontando para a pasta de mods do Galáxico e o -Xmx do pacote.
+        /// -Dfabric.addMods apontando para a pasta de mods do Galáxico Testes e o -Xmx do pacote.
         /// Launchers que leem a pasta versions (TLauncher, Legacy Launcher, SKlauncher, HMCL…) passam a listá-la,
         /// e os mods carregam mesmo com a pasta do jogo deles.
         /// </summary>
@@ -133,11 +135,16 @@ namespace Galaxico.Launcher
                 foreach (object o in (System.Collections.IEnumerable)atual)
                 {
                     string s = o as string;
-                    if (s != null && (s.StartsWith("-Dfabric.addMods=") || s.StartsWith("-Xmx"))) continue;
+                    if (s != null && (s.StartsWith("-Dfabric.addMods=") || s.StartsWith("-Xmx") || (c.Perfil16GB && s.StartsWith("-Xms")))) continue;
                     jvm.Add(o);
                 }
             jvm.Add("-Dfabric.addMods=" + c.Mods);
+            if (c.Perfil16GB) jvm.Add("-Xms" + c.Xms);
             jvm.Add("-Xmx" + c.Xmx);
+            string existentes = String.Join(" ", jvm.ToArray());
+            if (Memoria.PrepararPilhas(existentes) != existentes)
+                foreach (var flag in Memoria.PrepararPilhas("").Split(' '))
+                    if (!jvm.Contains(flag)) jvm.Add(flag);
             args["jvm"] = jvm;
             if (!args.ContainsKey("game")) args["game"] = new object[0];
 
@@ -186,7 +193,8 @@ namespace Galaxico.Launcher
 
         public override void Instalar(Contexto c)
         {
-            Perfis.Garantir(op.Minecraft, op.Jogo, c.VersaoFabric, c.Nome, c.JavaArgs, c.Log);
+            EscalaGui.Garantir(op.Jogo);
+            Perfis.Garantir(op.Minecraft, op.Jogo, c.VersaoFabric, c.Nome, c.JavaArgsPacote, c.Perfil16GB, c.Log);
         }
 
         public override string Abrir(Contexto c)
@@ -289,7 +297,7 @@ namespace Galaxico.Launcher
                 { "name", c.Nome },
                 { "iconKey", "galaxico-testes" },
                 { "OverrideMemory", "true" },
-                { "MinMemAlloc", "2048" },
+                { "MinMemAlloc", Memoria.Megabytes(c.Xms).ToString() },
                 { "MaxMemAlloc", Memoria.Megabytes(c.Xmx).ToString() },
                 { "OverrideJavaArgs", "true" },
                 { "JvmArgs", c.ArgsSemMemoria },
@@ -317,6 +325,7 @@ namespace Galaxico.Launcher
             // O Prism usa .minecraft só se ela existir e minecraft não; senão, minecraft.
             string jogo = Directory.Exists(Path.Combine(inst, ".minecraft")) && !Directory.Exists(Path.Combine(inst, "minecraft"))
                 ? Path.Combine(inst, ".minecraft") : Path.Combine(inst, "minecraft");
+            EscalaGui.Garantir(jogo);
             EspelharMods(c, Path.Combine(jogo, "mods"));
 
             try
@@ -327,7 +336,7 @@ namespace Galaxico.Launcher
                     if (img != null) img.Save(Path.Combine(icones, "galaxico-testes.png"), System.Drawing.Imaging.ImageFormat.Png);
             }
             catch { }
-            if (nova) c.Log("Instância Galáxico criada no " + nome + ".");
+            if (nova) c.Log("Instância Galáxico Testes criada no " + nome + ".");
         }
 
         public override string Abrir(Contexto c)
@@ -403,6 +412,8 @@ namespace Galaxico.Launcher
 
         public override string Abrir(Contexto c)
         {
+            GravarVersaoPropria(op.Minecraft, c);
+            Instalar(c);
             Selecionar(c);
             string lnk = Atalho(atalhos);
             if (lnk == null && id == "tlauncher") lnk = Existente(Path.Combine(op.Minecraft, "TLauncher.exe"));
@@ -488,6 +499,7 @@ namespace Galaxico.Launcher
             if (string.IsNullOrEmpty(c.FabricJson)) return;
             string pasta = Pasta;
             Directory.CreateDirectory(pasta);
+            EscalaGui.Garantir(pasta);
             string arq = Path.Combine(pasta, "minecraftinstance.json");
             bool nova = !File.Exists(arq);
             Dictionary<string, object> d = null;
@@ -520,6 +532,7 @@ namespace Galaxico.Launcher
             d["installPath"] = pasta + "\\";
             d["isMemoryOverride"] = true;
             d["allocatedMemory"] = Memoria.Megabytes(c.Xmx);
+            d["javaArgsOverride"] = Memoria.PrepararPilhas(Json.Str(d, "javaArgsOverride") ?? "");
             d["memoryAllocatedType"] = 1;
             try
             {
@@ -530,7 +543,7 @@ namespace Galaxico.Launcher
             catch { }
             File.WriteAllText(arq, Json.Escrever(d), Utf8.SemBom);
             EspelharMods(c, Path.Combine(pasta, "mods"));
-            if (nova) c.Log("Perfil Galáxico criado no CurseForge.");
+            if (nova) c.Log("Perfil Galáxico Testes criado no CurseForge.");
         }
 
         /// <summary>baseModLoader do Fabric como o CurseForge grava (bibliotecas pelo espelho fabricmc.forgecdn.net).</summary>

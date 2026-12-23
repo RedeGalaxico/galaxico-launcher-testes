@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 COPIA = ROOT / "GalaxicoCliente"
 REGISTRO = ROOT / "versao.json"
+FONTES_GERACAO = ("gerar_diario_3d.py", "gerar_hud.py", "hud_complemento.py")
 
 
 def git(*args):
@@ -33,8 +34,12 @@ def arquivos(pasta, raiz=None):
         for nome in nomes:
             p = base / nome
             rel = p.relative_to(raiz or pasta).as_posix()
-            if (rel == "build.py" or rel.startswith("src/") and p.suffix == ".java"
-                    or rel.startswith("resources/") and p.suffix in {".json", ".png", ".bin", ".gxa", ".gxj"}):
+            if (rel in ("build.py", *FONTES_GERACAO) or rel.startswith("src/") and p.suffix == ".java"
+                    or rel.startswith("resources/") and p.suffix in {".json", ".png", ".bin", ".gxa", ".gxj", ".vsh", ".fsh"}
+                    or rel in {"resources/assets/galaxico/qualidade-bettermodel.tsv", "resources/assets/galaxico/diario3d/indice.tsv",
+                               "resources/assets/galaxico/pacotes-texturas.tsv", "resources/assets/galaxico/itens-atlas.tsv"}
+                    or rel == "resources/assets/galaxico/placar/sinal.ttf"
+                    or rel.startswith("resources/assets/galaxico/diario3d/") and p.suffix == ".mesh"):
                 resultado[rel] = p
             else:
                 raise SystemExit(f"Arquivo inesperado na cópia pública: {rel}")
@@ -63,8 +68,11 @@ def conferir_jar(fonte, jar, projeto):
     cp = ";".join(str(base / p) for p in linhas[linhas.index("-classpath") + 1].split(";"))
     java = Path(os.environ["LOCALAPPDATA"]) / "Galaxico/Java25"
     java = next(java.glob("jdk-25*/bin/java.exe"), "java")
-    assets = ROOT.parents[1]
     (ROOT / "build").mkdir(exist_ok=True)
+    # O Java não abre o caminho com símbolos: o compilador e a lista ficam em caminhos relativos ao clone.
+    ecj = ROOT / "build/ecj.jar"
+    if not ecj.is_file():
+        shutil.copyfile(projeto / "build/ecj.jar", ecj)
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as d:
         temp = Path(d)
         classes = temp / "classes"
@@ -72,8 +80,8 @@ def conferir_jar(fonte, jar, projeto):
                 "-d", classes, *sorted((fonte / "src").rglob("*.java"))]
         lista = temp / "conferir.args"
         lista.write_text("\n".join(f'"{a}"' for a in args), "utf8")
-        subprocess.run([str(java), "-jar", "ops/ferramentas/ecj.jar",
-                        "@" + lista.relative_to(assets).as_posix()], cwd=assets, check=True)
+        subprocess.run([str(java), "-jar", "build/ecj.jar",
+                        "@" + lista.relative_to(ROOT).as_posix()], cwd=ROOT, check=True)
         arquivos = {p.relative_to(pasta).as_posix(): p for pasta in (classes, fonte / "resources")
                     for p in pasta.rglob("*") if p.is_file()}
         with ZipFile(jar) as z:
@@ -102,6 +110,12 @@ def preparar(pacote, tag, galaxico, reutilizar):
         if (projeto / "build.py").is_symlink():
             raise SystemExit("build.py não pode ser link.")
         novos = {"build.py": projeto / "build.py"}
+        for nome in FONTES_GERACAO:
+            script = projeto / nome
+            if script.exists() or script.is_symlink():
+                if script.is_symlink() or not script.is_file():
+                    raise SystemExit(f"Fonte de geração inválida: {nome}")
+                novos[nome] = script
         for nome in ("src", "resources"):
             pasta = projeto / nome
             novos.update(arquivos(pasta, projeto))
@@ -126,6 +140,7 @@ def validar(pacote, tag, galaxico):
     copia = arquivos(COPIA)
     rastreados = set(git("ls-files", "-z").split("\0"))
     exigidos = {REGISTRO.name, "pacote.json", "build.py", "publicar.py", "versionar.py", "GalaxicoCliente/build.py"}
+    exigidos.update(("src/Recursos.cs", "tools/gerar_texturas.py"))
     exigidos.update(f"GalaxicoCliente/{rel}" for rel in copia)
     exigidos.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "src").glob("*.cs"))
     exigidos.update("recursos/" + nome for nome in ("icone.png", "icone.ico", "cabecalho.png", "app.manifest"))

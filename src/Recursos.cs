@@ -19,19 +19,31 @@ namespace Galaxico.Launcher
 
         static readonly Parte[] Pilha = {
             new Parte("165a6e029fb01e3e08e54611fb26ec4d1cab3094", "a359413e3bab3e0510a05d226489993e9694cc16e54e51dc9ef4a06a7b8ffc3bf9fc4f8904b8b058d4f9978e48413e60082e35869de0c20cbe8fe77bca070ef5", 56504962),
-            new Parte("ee256a30199f608286f48080dc4d1ff687e5683c", "4e6718ebe87db5d4075c1cd139e458f98ff17975bc3b7b98f429a731104d590bd1fa25d94c1499ed8444995443d456064fcaf2977864611e14f943e9fe958cde", 49069070),
-            new Parte("c29089e7425d09280323bf1ea02d271aa0849300", "57b3c1136eb8d94a2d75bcf7ea8bab72616fe7310465616688b3a4e7d0b380aa5a5cc34f3f5ec3c0a6c61f065fe0f073d534e716312afc07bc0e341769e1bbf5", 55313853),
-            new Parte("55cd359d246148ddf6ed2fb5bde7ad337ebe2874", "82ac8b6cbd216a79dbfa385d6edba2f909773e49de6f19c4b768c651f3cc0a515f1be86ff650267c7a85e97729ab77c13ee7ed75087a24d71eaa1f2c00807bab", 54574685),
-            new Parte("12ff4696f5b2085ec3e62f246bb2799e9a6d40a1", "7422e25be73633b775d966d6bbd1cb12abe568342400a95f9e9c8514a967c15ffdb61b9a4c6be833fe8d2bb997cffc554df6fea497549c1593407ecc1c008e57", 54230954),
-            new Parte("dd0d81fec0ec1702b55284ee31fad3f99610e8ef", "e29cf57af7842a8701f85c85db8d21f7cbfe8cddec5182e5231e80a30e1a3e0b96668786a5d1ce194f54165a24df06d7815b1e7333eeb9a459805c36495a3137", 53078660),
-            new Parte("fb7430cdb55d03047f748a5567eea60fc33b9c7e", "d0f53ab85221ec9727389317d576d5babf580044a58e24b52cd5f9d2d0d0a4f2d29133f836e0960dd247d6d87ff38e1bee287de0514c02865d8f01a8e540101a", 48395994),
-            new Parte("5b3c15aae8e56b6345a07ef34ac91043a69c253b", "395f423eefb4e44a9f1f58166b55a5c554e428469bd71c9166a98a38bcbee51944a356c9db14d1baa560d41be0cf25e7dfa39ae68cbfd0f61b22061c07c0ef28", 42134307),
+            new Parte("54db94ef66d79cec3fbeaa28fec7d989e12136aa", "b4f0aadd38a148d290cce084dae6552a327871a7d6da502415cde2807efae600e134d277054687fd16c0ea8c34ff019a1e894cff6be1e3b1c46d77b19bd0bb64", 49069317),
+            new Parte("de222be2c4f894c68619391f2ebf11259fc8567c", "a38cb706bd23279380ce4e150f1be7286c65ed76c2bf32745652e7b59e2a2360f44c9e7aca461db38d332c9c00ec2376ba40c57afcf035d160525efaa6957506", 54543352),
+            new Parte("cabecf15b04baf70e17c88b222db8e2ea61655a5", "66e98e58412554cc0ba6514e1fe70104f556fb04e1087b55fc0b7dbca04655edd3d71181e218b8007e7064c458cfe1fb1f61ec051b5fa2081b124c30b9e784d9", 56548931),
+            new Parte("8ee866685c484654aef838d71b19df602aff747c", "82fba34d96f9d48bf0042e05734fb33636809d551d60dde96799ebf178a14f9c03ffb120eb1c9480b3c93cae8a64d7b03ce3855a44ec03a29f5ee8aa6264a74a", 48922205),
+            new Parte("e2735dcc85ca443d8a08f3285b58491498a4ddfd", "789e3a20ae10c13095c187196c3a9bb13c764651c03f2b7a339b28e9f5a9636b25b9d38ffdda8475e9ef9f5eb401ea2197def03c001899cdea31bc4a176d71fa", 53099959),
+            new Parte("b5877ec64fdf58ad2d9a47f65d1049d83b8df8af", "c17a5278e7aeaa27df59504b3579ec84ab6b925e7586a6b360da85dae562a84d13719300762e613347288ef76d94053acd5e8f47d925274af0461fa5d6bfe1d4", 54100588),
+            new Parte("392dc04190bba31596259c335610cc0e22748147", "8d82e0ea23292e748b1a1027fc8868c95c3deb2fd9dce94b0a8bddb5fcc2beca49e9f3e501f70603117010a96b7e9e779970883a6b9011c4264f7ffe6e7b8864", 50988440),
+            new Parte("3024277945ad6b8506f639e7f64dcf32fe5d2b34", "87a2ab2a476ad4916b36b19b94b0afa8e0054c497be950013102c4cc2bbb0c5c3b5a183f15b616bb5109fa102b345cccdcff5f9ef2c9985639b9c15b02caa9f3", 124461),
+            new Parte("db2fd237fe1472227eac2b6fab50ac5b3c22671a", "55b43c4645bbee4490d5ef7c6a1199a978664ff733abc44c9097359fe5c7de105b7d53519cc2434f2e0daaa7b5cf6c3fbfb41d3091560fee8daca42ef2006e37", 2782707),
+            new Parte("90bf8310db9b18e9632512c97e40c2b5bfdb9c34", "5984d4907929e37a27fd703b445afc9305f0ea286cd493dfead152b77f6efe1eb988e6f0edf854c839cbc1d17814bc08dd36d1f99e37214ed57fc5edf786608a", 164575),
+            new Parte("dcb9af7cbeee836c56134bf830d899a91c7806d1", "761ed0f014e1416077af14296ae9a2c872fa94abcaa6ed34f2dbcbe1cf91fa7182952b59ac405ab14accd41fd0c1045511efb40ba946fa89f73ec89677023e44", 41918343),
+            new Parte("fc4eabb6e1cf7f9d80be4408c0e590af7f273e2b", "b41160671d47aa9ff8b6532be435b338b70c3baed2386fbcf39c1100ca47cb66b74e2a80972e7105c65ed2d96ff87fadf1023b6e36df021a56e81a55713a43f4", 40743815),
+            new Parte("5ded6184b827c4d8770ba3d64cdb7625f16aa312", "04a5f840c155a9c3330dad46345433e2fff11f1cad62499149eb815c4762fea814a54cafcf797bd15d6cfecc4aa9e0d8573ca6df48936528a2c55cf9ea4d3a97", 33537265),
+            new Parte("9cabfac14f41761973dcefb3029d80b6151baa7b", "84d88fc51eff4604b987422c023a36afc03101ed11cc0c22d73a7351d988b4e8e9aa7358f437cc24557347a269f840638d1271fcfc08c322e9f7a4acd2fc8675", 8413915),
+            new Parte("2fa17a069f880100db6a5701627e5e75b919003d", "3a920f4a3bbacb57974faedb08e2f104eac96b8939a0f45f9e5965ab843b0a1e556d53b7960dee27c30fac1e8d20fa2a19ae34b60428d9d055c8ff9778a5f77a", 55585896),
         };
 
         static string CopiaLocal(string jogo, Parte parte)
         {
             string cf = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 @"curseforge\minecraft\Instances\Galáxico Testes");
+            // As partes iguais às da produção já podem estar no perfil oficial.
+            string oficial = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                @".galaxico\launcher\packs", parte.Id + ".zip");
+            if (parte.Ok(oficial)) return oficial;
             foreach (string raiz in new [] { jogo, cf })
             {
                 string pasta = Path.Combine(raiz, "downloads");
@@ -57,7 +69,7 @@ namespace Galaxico.Launcher
                 {
                     Parte parte = Pilha[i];
                     string zip = Path.Combine(dir, parte.Id+".zip");
-                    string label = "Texturas de testes "+(i+1)+"/"+Pilha.Length;
+                    string label = "Texturas do Galáxico Testes "+(i+1)+"/"+Pilha.Length;
                     etapa(label, (double)i/Pilha.Length);
                     if (parte.Ok(zip)) continue;
                     string origem = CopiaLocal(jogo, parte);
@@ -71,7 +83,7 @@ namespace Galaxico.Launcher
                     Rede.BaixarUmaVez(origem, zip, parte.Sha,
                         lidos => etapa(label, (i+(double)lidos/parte.Bytes)/Pilha.Length));
                 }
-                log("Texturas de testes verificadas. Total "+Pilha.Length+", reaproveitadas do Minecraft "+copiadas+", baixadas "+baixadas+".");
+                log("Texturas do Galáxico Testes verificadas. Total "+Pilha.Length+", reaproveitadas do Minecraft "+copiadas+", baixadas "+baixadas+".");
             }
             catch (Exception ex) { log("Pré-carga indisponível. O servidor poderá oferecer os recursos ao entrar. "+ex.Message); }
         }

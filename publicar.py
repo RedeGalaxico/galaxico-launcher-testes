@@ -192,7 +192,40 @@ def montar_mrpack(man, id_pacote):
 
 # ---------------------------------------------------------------- destinos
 
-def publicar_local(pasta, pacote, id_pacote, notas, galaxico, exe):
+def texturas_publicacao(pasta, galaxico):
+    """Confere os ZIPs contra o catálogo da compilação do mod."""
+    with zipfile.ZipFile(galaxico[1]) as jar:
+        nome = "assets/galaxico/pacotes-texturas.tsv"
+        esperado = set(jar.read(nome).decode().splitlines()) if nome in jar.namelist() else set()
+    if not esperado and pasta is None:
+        return []
+    if pasta is None:
+        raise SystemExit("Informe --texturas com os ZIPs de qualidade correspondentes ao mod.")
+    items = json.loads((pasta / "texturas.json").read_bytes())
+    obtido = set()
+    arquivos = set()
+    grupos = {"itens", "naves", "armaduras", "mobs", "npcs", "hud"}
+    niveis = {"alta", "media", "baixa"}
+    chaves = set()
+    for v in items:
+        categoria, nivel, arquivo = (v[k] for k in ("categoria", "nivel", "arquivo"))
+        if categoria not in grupos or nivel not in niveis or arquivo != f"galaxico-texturas-{categoria}-{nivel}.zip":
+            raise SystemExit(f"Nome de ZIP inválido: {arquivo!r}")
+        zip_ = pasta / arquivo
+        if (categoria, nivel) in chaves or arquivo in arquivos or zip_.is_symlink() or zip_.stat().st_size != v["bytes"]:
+            raise SystemExit(f"Confira o catálogo de texturas em {arquivo}.")
+        digest = sha512(zip_)
+        if digest != v["sha512"]:
+            raise SystemExit(f"SHA-512 incorreto em {arquivo}.")
+        chaves.add((categoria, nivel))
+        arquivos.add(arquivo)
+        obtido.add(f"{categoria}\t{nivel}\t{digest}")
+    if obtido != esperado or chaves != {(g, n) for g in grupos for n in niveis}:
+        raise SystemExit("Os ZIPs de qualidade não correspondem ao catálogo compilado no mod.")
+    return [(v, pasta / v["arquivo"]) for v in items]
+
+
+def publicar_local(pasta, pacote, id_pacote, notas, galaxico, exe, texturas=()):
     pasta = Path(pasta).resolve()
     pasta.mkdir(parents=True, exist_ok=True)
     copias = {}
@@ -201,6 +234,10 @@ def publicar_local(pasta, pacote, id_pacote, notas, galaxico, exe):
         shutil.copyfile(arq, destino)
         copias[arq] = destino.as_uri()
     man = montar_manifesto(pacote, id_pacote, notas, galaxico, exe, lambda a: copias[a])
+    if texturas:
+        for info, arq in texturas:
+            shutil.copyfile(arq, pasta / info["arquivo"])
+        man["texturasQualidade"] = [dict(info, url=(pasta / info["arquivo"]).as_uri()) for info, _ in texturas]
     mrpack = montar_mrpack(man, id_pacote)
     (pasta / MRPACK).write_bytes(mrpack)
     man["mrpack"] = {"url": (pasta / MRPACK).as_uri(), "sha512": hashlib.sha512(mrpack).hexdigest()}
@@ -216,7 +253,7 @@ def conferir_destino(repo, tag, sha, token):
         raise SystemExit(f"A tag {tag} já existe. Use outra versão ou --rev.")
 
 
-def publicar_github(pacote, tag, id_pacote, notas, galaxico, exe, sha):
+def publicar_github(pacote, tag, id_pacote, notas, galaxico, exe, sha, texturas=()):
     repo = pacote["repositorio"]
     token = token_github()
     if pedir(f"{API}/repos/{repo}", token=token) is None:
@@ -226,6 +263,8 @@ def publicar_github(pacote, tag, id_pacote, notas, galaxico, exe, sha):
 
     base = f"https://github.com/{repo}/releases/download/{tag}/"
     man = montar_manifesto(pacote, id_pacote, notas, galaxico, exe, lambda a: base + nome_asset(a.name))
+    if texturas:
+        man["texturasQualidade"] = [dict(info, url=base + info["arquivo"]) for info, _ in texturas]
     corpo = (notas or "") + "\n\n" + "\n".join(f"- {m['nome']}" for m in man["mods"])
     corpo += ("\n\nJogadores: baixe e abra o **GalaxicoLauncherTestes.exe**. Ele instala e atualiza tudo sozinho "
               "(Minecraft Launcher oficial, Prism e outros launchers)."
@@ -253,11 +292,21 @@ def publicar_github(pacote, tag, id_pacote, notas, galaxico, exe, sha):
                 or hashlib.sha512(envios[1][1]).hexdigest() != man["launcher"]["sha512"]
                 or hashlib.sha256(envios[0][1]).hexdigest() != json.loads(versionar.REGISTRO.read_bytes())["jar_sha256"]):
             raise SystemExit("Os arquivos mudaram durante a publicação.")
-        for nome, dados, tipo in envios:
+        def ativos():
+            yield from envios
+            for info, arq in texturas:
+                dados = arq.read_bytes()
+                if hashlib.sha512(dados).hexdigest() != info["sha512"]:
+                    raise SystemExit(f"ZIP mudou durante o envio: {arq.name}.")
+                yield info["arquivo"], dados, "application/zip"
+
+        for nome, dados, tipo in ativos():
             url = f"https://uploads.github.com/repos/{repo}/releases/{rel['id']}/assets?name={urllib.parse.quote(nome)}"
             a = pedir(url, "POST", dados, token, tipo)
             if a["name"] != nome:
                 raise SystemExit(f"O GitHub renomeou {nome} para {a['name']}; o manifesto ficaria errado.")
+            if a.get("digest") and a["digest"] != "sha256:" + hashlib.sha256(dados).hexdigest():
+                raise SystemExit(f"Hash incorreto no GitHub para {nome}.")
             print(f"  enviado {nome} ({len(dados)} bytes)")
         conferir_destino(repo, tag, sha, token)
     except BaseException:
@@ -281,6 +330,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--notas", default="")
     ap.add_argument("--rev", type=int, default=0)
+    ap.add_argument("--texturas", type=Path, help="pasta dos ZIPs de qualidade e texturas.json")
     modo = ap.add_mutually_exclusive_group()
     modo.add_argument("--preparar", action="store_true")
     modo.add_argument("--local")
@@ -298,6 +348,7 @@ def main():
         raise SystemExit('Defina "repositorio" (dono/nome) em pacote.json.')
 
     galaxico = jar_galaxico(pacote, a.mod)
+    texturas = texturas_publicacao(a.texturas, galaxico)
     id_pacote = f"{galaxico[0]}+{pacote['minecraft']}" + (f"-r{a.rev}" if a.rev else "")
     tag = f"v{galaxico[0]}-mc{pacote['minecraft']}" + (f"-r{a.rev}" if a.rev else "")
     if a.preparar:
@@ -308,9 +359,9 @@ def main():
     exe = build.compilar()
 
     if a.local:
-        publicar_local(a.local, pacote, id_pacote, a.notas, galaxico, exe)
+        publicar_local(a.local, pacote, id_pacote, a.notas, galaxico, exe, texturas)
     else:
-        publicar_github(pacote, tag, id_pacote, a.notas, galaxico, exe, sha)
+        publicar_github(pacote, tag, id_pacote, a.notas, galaxico, exe, sha, texturas)
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ abstract class MaosMixin {
     private void galaxico$repouso(float parcial,PoseStack pilha,SubmitNodeCollector fila,PlayerRenderState jogador,
             FirstPersonHandsAndItemsRenderState maos,CallbackInfo ci) {
         if(!maos.isScoping&&!br.com.galaxico.cliente.jetpack.AgulhaCliente.local()
-            &&(!maos.mainHandItem.is(net.minecraft.world.item.Items.FILLED_MAP)||br.com.galaxico.cliente.itens.Folha.propria(maos.mainHandItem)))PrimeiraPessoa.concluir(jogador.avatarRenderState,fila);
+            &&(!maos.mainHandItem.is(net.minecraft.world.item.Items.FILLED_MAP)||br.com.galaxico.cliente.itens.Folha.propria(maos.mainHandItem)))PrimeiraPessoa.concluir(jogador.avatarRenderState,fila,maos.mainHandItem,maos.offHandItem);
     }
     @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
     private void galaxico$maosVazias(PlayerRenderState jogador, FirstPersonHandsAndItemsRenderState maos, float parcial, float pitch,
@@ -53,6 +53,7 @@ abstract class MaosMixin {
         if(!principal && br.com.galaxico.cliente.itens.Itens3D.ocupaOutra(jogador.avatarRenderState.id,maos.mainHandItem)){
             ci.cancel();return;
         }
+        if(PrimeiraPessoa.manopla(jogador.avatarRenderState,principal,item,golpe,escondido,pilha,fila,luz)){ci.cancel();return;}
         if (item.isEmpty()) {
             if(br.com.galaxico.cliente.Opcoes.primeiraPessoa) ci.cancel();
         } else if (PrimeiraPessoa.comMao(jogador.avatarRenderState, item)) {

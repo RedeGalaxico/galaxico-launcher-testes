@@ -26,7 +26,7 @@ def config_cs(repo, versao):
 using System.Reflection;
 [assembly: AssemblyTitle("Galáxico Launcher Testes")]
 [assembly: AssemblyProduct("Galáxico Testes")]
-[assembly: AssemblyDescription("Instala e atualiza o Galáxico no Minecraft Launcher")]
+[assembly: AssemblyDescription("Instala e atualiza o Galáxico Testes no Minecraft Launcher")]
 [assembly: AssemblyVersion("{num}")]
 [assembly: AssemblyFileVersion("{num}")]
 [assembly: AssemblyInformationalVersion("{versao}")]
@@ -61,6 +61,7 @@ def compilar():
         f"/out:{saida}", f"/win32icon:{rec / 'icone.ico'}", f"/win32manifest:{rec / 'app.manifest'}",
         f"/resource:{rec / 'icone.png'},Galaxico.icone.png",
         f"/resource:{rec / 'cabecalho.png'},Galaxico.cabecalho.png",
+        f"/resource:{rec / 'impacto.json'},Galaxico.impacto.json",
         "/r:System.Web.Extensions.dll", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll",
         *map(str, fontes),
     ]
@@ -69,6 +70,7 @@ def compilar():
         raise SystemExit(r.stdout + r.stderr)
     print(f"{saida.name} {pacote['launcher']} ({saida.stat().st_size} bytes)")
     return saida
+
 
 
 if __name__ == "__main__":

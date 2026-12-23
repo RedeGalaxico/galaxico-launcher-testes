@@ -39,7 +39,7 @@ public final class Compartilhamento {
     }
     private static volatile Carga atual;
     public static void iniciar(){
-        atual=Boolean.getBoolean("galaxico.testes.semCompartilhar")?null:new Carga();
+        atual=Boolean.getBoolean("galaxico.otimizacao.semCompartilhar")?null:new Carga();
     }
     public static CuboidFace face(CuboidFace f){
         var c=atual;if(c==null)return f;

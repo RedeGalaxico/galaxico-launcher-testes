@@ -18,11 +18,22 @@ Execute python publicar.py --preparar, revise o código, a cópia do mod e versa
 
 ## Pré-carga e medição na versão 1.4.0
 
-Abra o launcher de testes antes de iniciar o Minecraft. A sincronização verifica as oito partes pelo SHA-512 no diretório launcher/packs da instalação de testes. Procura arquivos idênticos no cache de downloads do perfil e do CurseForge antes de recorrer ao domínio de testes. A importação do mrpack por si só não executa essa preparação.
+Abra o launcher de testes antes de iniciar o Minecraft. A sincronização verifica as 16 partes pelo SHA-512 no diretório launcher/packs da instalação de testes. Procura arquivos idênticos no cache de downloads do perfil e do CurseForge antes de recorrer ao domínio de testes. A importação do mrpack por si só não executa essa preparação.
 
 O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o perfil somente no ambiente de testes. O servidor oferece o carregamento normal se não receber a confirmação dos oito hashes ativos em ordem. A primeira abertura ainda precisa construir os atlas. As malhas de itens ficam em galaxico-cache/gxi-v1 no diretório do jogo e podem ser recriadas. Ao trocar a pilha, atualize juntos os hashes em Recursos.cs e Pilha.java e a lista do plugin de testes.
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
+
+## Cliente de testes 2.10.48-testes.1 · Armaduras Tier 1
+
+O canal passa a usar a base de produção 2.10.47 e o launcher 1.5.16, com os nomes, as pastas e o servidor próprios dos testes. Traz as três armaduras Tier 1 de cada um dos oito planetas com os modelos novos, no lugar das aparências 8, 9 e 10 que já existiam.
+
+- Cada armadura tem peças móveis e partículas próprias, com comportamento de corrida, queda e pouso. O código fica em `GalaxicoCliente/src/br/com/galaxico/cliente/armadura/movel`.
+- As texturas têm arte própria em 1024, 256 e 64 pixels. As versões menores ficam em `armadura-res` e entram nos ZIPs de qualidade por `tools/gerar_texturas.py`.
+- A pilha tem 16 partes. As 15 primeiras são as da produção e a última, `2fa17a06…`, traz os ícones, os visores e a textura vestida das 24 armaduras para quem joga sem o mod.
+- Partes já baixadas pelo Galáxico oficial em `%APPDATA%/.galaxico/launcher/packs` são reaproveitadas depois de conferidas.
+
+A release publica os 18 ZIPs de qualidade. Passe `--texturas <pasta-dos-zips>` a `--local` e à publicação, como no canal oficial. Este canal continua somente para Windows.
 
 ## Cliente de testes 2.8.1-testes.3
 

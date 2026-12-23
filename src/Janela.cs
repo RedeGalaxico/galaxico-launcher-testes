@@ -139,29 +139,27 @@ namespace Galaxico.Launcher
 
             var qualidade = new Botao("Qualidade", false) { Location = new Point(S(200), S(414)), Size = new Size(S(112), S(48)), Font = Fontes.Texto(10.5F, true) };
             qualidade.Click += delegate {
+                if (ocupado) return;
                 try {
                     using (var janela = new Qualidade(op.Jogo, k))
-                        if (janela.ShowDialog(this) == DialogResult.OK) AdicionarLog("Qualidade salva. Abra o Minecraft novamente para aplicar.");
+                        if (janela.ShowDialog(this) == DialogResult.OK) Iniciar();
                 } catch (Exception erro) { MessageBox.Show(this, erro.Message, "Qualidade"); }
             };
             jogar.Click += delegate { Jogar(); };
             pasta.Click += delegate { AbrirPasta(); };
-            verificar.Click += delegate { Iniciar(); };
+            verificar.Click += delegate { Iniciar(true); };
 
-            abrirCom = new ComboBox
+            abrirCom = new Seletor("Jogar com", k)
             {
-                DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, DrawMode = DrawMode.OwnerDrawFixed,
-                BackColor = Cores.Placa, ForeColor = Cores.Marfim, Font = Fontes.Texto(10.5F, false),
-                Location = new Point(S(116), S(368)), Size = new Size(S(420), S(30)), ItemHeight = S(24), Enabled = false
+                Location = new Point(S(116), S(368)), Width = S(420), Enabled = false
             };
-            abrirCom.DrawItem += DesenharOpcao;
-            abrirCom.SelectedIndexChanged += delegate { if (abrirCom.Focused) SalvarPreferencia(); };
+            abrirCom.SelectionChangeCommitted += delegate { SalvarPreferencia(); };
 
             Controls.AddRange(new Control[] { status, barra, detalhe, registro, abrirCom, jogar, qualidade, pasta, verificar });
             ResumeLayout(false);
             Shown += delegate { Iniciar(); };
             KeyPreview = true;
-            KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && jogar.Enabled) Jogar(); };
+            KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter && !abrirCom.DroppedDown && jogar.Enabled) Jogar(); };
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -206,7 +204,7 @@ namespace Galaxico.Launcher
             registro.AppendText(s);
         }
 
-        void Iniciar()
+        void Iniciar(bool manual = false)
         {
             if (ocupado) return;
             ocupado = true;
@@ -218,7 +216,7 @@ namespace Galaxico.Launcher
             barra.Valor = -1;
             registro.Clear();
 
-            inst = new Instalador(op);
+            inst = new Instalador(op, manual);
             inst.AoLog += s => Ui(() => AdicionarLog(s));
             inst.AoEtapa += (s, p) => Ui(() => { status.Text = s; barra.Valor = p; });
             var t = new Thread(() =>
@@ -291,16 +289,6 @@ namespace Galaxico.Launcher
             catch { }
         }
 
-        void DesenharOpcao(object s, DrawItemEventArgs e)
-        {
-            if (e.Index < 0) return;
-            bool marcado = (e.State & DrawItemState.Selected) != 0 && (e.State & DrawItemState.ComboBoxEdit) == 0;
-            using (var b = new SolidBrush(marcado ? Cores.VerdeFundo : Cores.Placa)) e.Graphics.FillRectangle(b, e.Bounds);
-            TextRenderer.DrawText(e.Graphics, abrirCom.Items[e.Index].ToString(), abrirCom.Font,
-                new Rectangle(e.Bounds.X + S(8), e.Bounds.Y, e.Bounds.Width - S(8), e.Bounds.Height),
-                abrirCom.Enabled ? Cores.Marfim : Cores.Inativo, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
-        }
-
         void Jogar()
         {
             if (ocupado || inst == null || inst.Ctx == null) return;
@@ -319,6 +307,7 @@ namespace Galaxico.Launcher
                     MinecraftLauncher.Fechar();
                     Thread.Sleep(800);
                 }
+                inst.Ctx.Perfil16GB = Memoria.LerPerfil16GB(op.Jogo);
                 string erro = alvo.Abrir(inst.Ctx);
                 if (erro != null)
                 {

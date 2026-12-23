@@ -11,19 +11,30 @@ import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.repository.*;
 
 public final class Pilha {
-    private static final String PREFIXO="galaxico_testes_";
+    private static final String PREFIXO="galaxico_oficial_";
     private static final List<String> HASH=List.of(
         "165a6e029fb01e3e08e54611fb26ec4d1cab3094",
-        "ee256a30199f608286f48080dc4d1ff687e5683c",
-        "c29089e7425d09280323bf1ea02d271aa0849300",
-        "55cd359d246148ddf6ed2fb5bde7ad337ebe2874",
-        "12ff4696f5b2085ec3e62f246bb2799e9a6d40a1",
-        "dd0d81fec0ec1702b55284ee31fad3f99610e8ef",
-        "fb7430cdb55d03047f748a5567eea60fc33b9c7e",
-        "5b3c15aae8e56b6345a07ef34ac91043a69c253b"
+        "54db94ef66d79cec3fbeaa28fec7d989e12136aa",
+        "de222be2c4f894c68619391f2ebf11259fc8567c",
+        "cabecf15b04baf70e17c88b222db8e2ea61655a5",
+        "8ee866685c484654aef838d71b19df602aff747c",
+        "e2735dcc85ca443d8a08f3285b58491498a4ddfd",
+        "b5877ec64fdf58ad2d9a47f65d1049d83b8df8af",
+        "392dc04190bba31596259c335610cc0e22748147",
+        "3024277945ad6b8506f639e7f64dcf32fe5d2b34",
+        "db2fd237fe1472227eac2b6fab50ac5b3c22671a",
+        "90bf8310db9b18e9632512c97e40c2b5bfdb9c34",
+        "dcb9af7cbeee836c56134bf830d899a91c7806d1",
+        "fc4eabb6e1cf7f9d80be4408c0e590af7f273e2b",
+        "5ded6184b827c4d8770ba3d64cdb7625f16aa312",
+        "9cabfac14f41761973dcefb3029d80b6151baa7b",
+        "2fa17a069f880100db6a5701627e5e75b919003d"
     );
     static final byte[] assinatura=HexFormat.of().parseHex(String.join("",HASH));
-    private static String nome(int i){return PREFIXO+"0"+(HASH.size()-1-i)+"_"+HASH.get(i);}
+    private static String nome(int i){
+        int ordem=HASH.size()-1-i;
+        return PREFIXO+(ordem<10?"0":"")+ordem+"_"+HASH.get(i);
+    }
 
     public static void adicionar(Consumer<Pack> destino){
         var bases=new LinkedHashSet<Path>();
@@ -43,7 +54,7 @@ public final class Pilha {
                         for(int n;(n=in.read(buf))!=-1;)digest.update(buf,0,n);
                     }
                     if(!HexFormat.of().formatHex(digest.digest()).equals(HASH.get(i)))break;
-                    var info=new PackLocationInfo(nome(i),Component.literal("Galáxico Testes "+(i+1)),PackSource.BUILT_IN,Optional.empty());
+                    var info=new PackLocationInfo(nome(i),Component.literal("Galáxico "+(i+1)),PackSource.BUILT_IN,Optional.empty());
                     var pack=Pack.readMetaAndCreate(info,new FilePackResources.FileResourcesSupplier(file),
                         PackType.CLIENT_RESOURCES,new PackSelectionConfig(true,Pack.Position.TOP,true));
                     if(pack==null)break;
@@ -51,11 +62,12 @@ public final class Pilha {
                 }
                 if(pilha.size()==HASH.size()){
                     // Os pacotes obrigatórios no topo entram em ordem inversa no Minecraft 26.3.
+                    TexturasProntas.selecionar(bases).reversed().forEach(destino);
                     pilha.reversed().forEach(destino);
-                    System.out.println("[GX_TESTES] Pilha local conferida "+pilha.size());
+                    System.out.println("[GX_CACHE] Pilha local conferida "+pilha.size());
                     return;
                 }
-            }catch(Exception e){System.err.println("[GX_TESTES] Cache ignorado "+e);}
+            }catch(Exception e){System.err.println("[GX_CACHE] Cache ignorado "+e);}
         }
     }
     static boolean ativa(Minecraft mc){

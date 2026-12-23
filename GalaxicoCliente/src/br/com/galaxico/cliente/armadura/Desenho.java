@@ -33,6 +33,7 @@ public final class Desenho {
             pecas[i] = Modelo.doItem(pilha, i);
             vestido.galaxico$encantadas()[i] = pecas[i] != null && pilha.hasFoil();
             vestido.galaxico$panos()[i] = null;
+            vestido.galaxico$moveis()[i] = null;
             // peça vestida .gxi (bloco worn), quando não há armadura .gxa para o lugar
             var itens = vestido.galaxico$itens();
             itens[i] = null;
@@ -49,6 +50,26 @@ public final class Desenho {
         var repouso = parte.getInitialPose();
         return new Matrix4f(raiz).translate(parte.x, parte.y, parte.z).rotateZYX(parte.zRot, parte.yRot, parte.xRot)
             .scale(parte.xScale, parte.yScale, parte.zScale).translate(-repouso.x(), -repouso.y(), -repouso.z());
+    }
+
+    /** Posa as peças móveis uma vez por modelo, com o corpo na pose deste quadro. */
+    private static br.com.galaxico.cliente.armadura.movel.Movel[] moveis(Vestido vestido, HumanoidModel<?> boneco, float[] juntas) {
+        var saida = new br.com.galaxico.cliente.armadura.movel.Movel[4];
+        Matrix4f[] partes = null;
+        for (int i = 0; i < saida.length; i++) {
+            var modelo = vestido.galaxico$pecas()[i];
+            if (modelo == null || !modelo.movel) continue;
+            for (int j = 0; j < i; j++) if (saida[j] != null && saida[j].modelo == modelo) saida[i] = saida[j];
+            if (saida[i] != null) continue;
+            saida[i] = vestido.galaxico$moveis()[i];
+            if (saida[i] == null) saida[i] = br.com.galaxico.cliente.armadura.movel.Movel.parado(modelo);
+            if (partes == null) {
+                var um = new Matrix4f();
+                partes = new Matrix4f[]{parte(um, boneco.head), parte(um, boneco.body), parte(um, boneco.rightArm), parte(um, boneco.leftArm), parte(um, boneco.rightLeg), parte(um, boneco.leftLeg)};
+            }
+            saida[i].posar(partes, juntas, vestido.galaxico$panos()[i]);
+        }
+        return saida;
     }
 
     // Pontos da malha já animada. As duas bases têm origem no tornozelo.
@@ -72,6 +93,7 @@ public final class Desenho {
         partes[6+lado]=partes[8+lado]=m;
     }
     public static void vestir(HumanoidModel<?> boneco, PoseStack pilha, SubmitNodeCollector fila, int claridade, HumanoidRenderState estado) {
+        br.com.galaxico.cliente.anim.ManoplaVestida.corpo(boneco,pilha,fila,claridade,estado);
         var vestido = (Vestido) estado;
         var pecas = vestido.galaxico$pecas();
         var itens = vestido.galaxico$itens();
@@ -84,10 +106,18 @@ public final class Desenho {
             parte(raiz, boneco.leftArm), parte(raiz, boneco.rightLeg), parte(raiz, boneco.leftLeg)};
         var juntas = Esqueleto.juntas(boneco);
         int camada = LivingEntityRenderer.getOverlayCoords(estado, 0);
+        var moveis = moveis(vestido, boneco, juntas);
         for (int i = 0; i < pecas.length; i++) {
             if (pecas[i] == null) continue;
-            enviar(pecas[i], i, pecas[i].matrizes(i, partes, juntas, vestido.galaxico$panos()[i], estado.ageInTicks),
-                pilha, fila, claridade, camada, vestido.galaxico$encantadas()[i]);
+            var matrizes = pecas[i].matrizes(i, partes, juntas, vestido.galaxico$panos()[i], estado.ageInTicks, null, moveis[i]);
+            enviar(pecas[i], i, matrizes, pilha, fila, claridade, camada, vestido.galaxico$encantadas()[i]);
+            if (moveis[i] == null) EfeitosNaris.enviar(pecas[i], i, matrizes, pilha, fila, estado.ageInTicks, vestido.galaxico$panos()[i], estado);
+        }
+        if (!EfeitosNaris.sombra()) for (int i = 0; i < moveis.length; i++) {
+            if (moveis[i] == null) continue;
+            int vestidas = 0;
+            for (int j = 0; j < moveis.length; j++) if (moveis[j] == moveis[i]) { if (j < i) { vestidas = 0; break; } vestidas |= 1 << j; }
+            if (vestidas != 0) moveis[i].desenhar(vestidas, raiz, pilha, fila, estado);
         }
         if(itens[3]!=null){
             partes=java.util.Arrays.copyOf(partes,10);
@@ -103,13 +133,18 @@ public final class Desenho {
                               int claridade, int camada, boolean encantada) {
         var tipo = encantada ? RenderTypes.armorCutoutNoCullGlint(modelo.textura) : RenderTypes.entityCutout(modelo.textura);
         boolean luz = modelo.temLuz(peca);
+        var solidos = modelo.rigidos(ossos,peca);
         net.minecraft.client.renderer.SubmitNodeCollector.CustomGeometryRenderer original = (pose, saida) -> {
-            modelo.desenhar(pose, saida, ossos, false, claridade, camada);
-            if (luz) modelo.desenhar(pose, saida, ossos, true, claridade, camada);
+            modelo.desenhar(pose, saida, solidos, false, claridade, camada);
+            if (luz) modelo.desenhar(pose, saida, solidos, true, claridade, camada);
         };
-        fila.submitCustomGeometry(pilha,tipo,encantada?original:new br.com.galaxico.cliente.jetpack.Instancias(modelo,ossos,modelo.foscos,luz?modelo.acesos:null,null,claridade,camada,original));
+        fila.submitCustomGeometry(pilha,tipo,encantada?original:new br.com.galaxico.cliente.jetpack.Instancias(modelo,solidos,modelo.foscos,luz?modelo.acesos:null,null,claridade,camada,original));
+        if(solidos!=ossos)fila.submitCustomGeometry(pilha,tipo,
+            (pose,saida)->{modelo.desenharPanos(pose,saida,ossos,claridade,camada);
+                if(luz)modelo.desenharBordados(pose,saida,ossos,camada);});
         // Segunda passada só com as luzes: é a que os shaders reconhecem como emissiva.
         if (luz) fila.order(1).submitCustomGeometry(pilha, RenderTypes.eyes(modelo.textura),
-            (pose, saida) -> modelo.desenhar(pose, saida, ossos, true, claridade, camada));
+            (pose, saida) -> {modelo.desenhar(pose,saida,solidos,true,claridade,camada);
+                if(solidos!=ossos)modelo.desenharBordados(pose,saida,ossos,camada);});
     }
 }

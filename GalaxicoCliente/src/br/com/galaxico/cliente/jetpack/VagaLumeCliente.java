@@ -132,6 +132,11 @@ public final class VagaLumeCliente {
             double time=quadro!=null?quadro.tempo():own?Cabine.tempo(h.latest.tick,last,now):cursor;
             h.sample(time,now);
             h.draw(ctx,now,own,time);
+            if(own && h.latest.phase==2){
+                var a=h.hist[(int)(h.latest.tick-1)&7];
+                if(a!=null && a.tick+1==h.latest.tick)
+                    PoeiraOrbital.desenhar(ctx,h.latest.x-a.x,h.latest.y-a.y,h.latest.z-a.z);
+            }
         }
     }
     static final class Model {
@@ -288,12 +293,12 @@ public final class VagaLumeCliente {
                 bones[b-2]=joint(root,b-2,tilt,0,0);
                 bones[b-1]=joint(bones[b-2],b-1,.21f*pitch+.32f*stick*s-.32f*opening,0,0);
             }
-            if(latest.pilot>=0)new PilotoVaga(this,root,bones,false).submit(ctx,root,this,latest.pilot);
+            if(latest.pilot>=0)new PilotoVaga(this,root,bones,false,latest.pilot).submit(ctx,root,this,latest.pilot);
             for(int i=0;i<2;i++){
                 int id=i==0?pass1:pass2;
                 if(id<0)continue;
                 var seatRoot=new Matrix4f(root).translate(i==0?-3.9f:3.9f,0,9);
-                new PilotoVaga(this,seatRoot,bones,true).submit(ctx,seatRoot,this,id);
+                new PilotoVaga(this,seatRoot,bones,true,id).submit(ctx,seatRoot,this,id);
             }
             var queue=ctx.submitNodeCollector();var stack=ctx.poseStack();
             int sources=0,dyed=0;

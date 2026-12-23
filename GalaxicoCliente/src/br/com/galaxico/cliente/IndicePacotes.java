@@ -11,7 +11,7 @@ public final class IndicePacotes {
     private final Map<ZipFile,Map<String,List<ZipEntry>>> pacotes=new ConcurrentHashMap<>();
     private final LongAdder consultas=new LongAdder();
     public static void iniciar(){
-        carga=Boolean.getBoolean("galaxico.testes.semIndice")?null:new IndicePacotes();
+        carga=Boolean.getBoolean("galaxico.otimizacao.semIndice")?null:new IndicePacotes();
     }
     public static void concluir(){
         var anterior=carga;carga=null;

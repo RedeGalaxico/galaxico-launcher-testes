@@ -11,7 +11,7 @@ import br.com.galaxico.cliente.Pilha;
 @Mixin(BuiltInPackSource.class)
 abstract class PilhaMixin {
     @Inject(method="loadPacks",at=@At("TAIL"))
-    private void gxTestes(Consumer<Pack> destino,CallbackInfo ci) {
+    private void gxOficial(Consumer<Pack> destino,CallbackInfo ci) {
         if ((Object)this instanceof ClientPackSource) Pilha.adicionar(destino);
     }
 }

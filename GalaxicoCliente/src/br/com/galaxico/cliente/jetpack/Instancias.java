@@ -20,7 +20,7 @@ import org.lwjgl.system.MemoryUtil;
  * Um lote usa a mesma textura e a mesma seleção de faces para todas as instâncias.
  * Alterações de câmera, luz e cores só atualizam a tabela de parâmetros. */
 public final class Instancias implements SubmitNodeCollector.CustomGeometryRenderer {
-    private static boolean original=Boolean.getBoolean("galaxico.testes.semInstancias");
+    private static boolean original=Boolean.getBoolean("galaxico.otimizacao.semInstancias");
     private static final Map<Chave,Malha> cache=new HashMap<>();
     private static long quadro,bytes,envios,reusos,naves,trajes,lotes,agrupadas,eliminadas;
     private static boolean falhou;
@@ -56,7 +56,7 @@ public final class Instancias implements SubmitNodeCollector.CustomGeometryRende
     private int slot(int osso){return casco.vaga?VagaLumeCliente.Hull.slot(osso):AgulhaCliente.Hull.slot(osso);}
     static void passo(long n){
         quadro=n;
-        original=Boolean.getBoolean("galaxico.testes.semInstancias");
+        original=Boolean.getBoolean("galaxico.otimizacao.semInstancias");
         if(n%60==0)cache.values().removeIf(m->{if(n-m.uso<180)return false;m.liberar();return true;});
     }
     // Um buffer só volta ao estoque quando a cerca de GPU do quadro sinaliza.

@@ -7,7 +7,7 @@ import java.util.*;
 import net.fabricmc.loader.api.FabricLoader;
 
 /** Preferências exclusivamente locais. A escolha fica fixa enquanto as malhas estão na GPU. */
-final class Qualidade {
+public final class Qualidade {
     private static final Properties OPCOES = ler();
     private static final String RAIZ = "/assets/galaxico/";
 
@@ -26,10 +26,26 @@ final class Qualidade {
     private static Properties ler() {
         String app = System.getenv("APPDATA");
         if (app != null && !app.isBlank()) {
-            Path global = Path.of(app, ".galaxico-testes", "launcher", "qualidade.properties");
+            Path global = Path.of(app, ".galaxico", "launcher", "qualidade.properties");
             if (Files.exists(global)) return ler(global);
         }
         return ler(FabricLoader.getInstance().getGameDir().resolve("launcher/qualidade.properties"));
+    }
+
+    public static boolean renderizacaoManual() {
+        return "compativel".equals(OPCOES.getProperty("renderizacao"));
+    }
+
+    public static String revisaoGrafica() {
+        return OPCOES.getProperty("renderizacao.revisao", "inicial");
+    }
+
+    public static String texturas(String categoria) {
+        return switch (OPCOES.getProperty("texturas." + categoria, "alta")) {
+            case "baixa" -> "baixa";
+            case "media" -> "media";
+            default -> "alta";
+        };
     }
 
     static String nivel(Properties p, String familia) {
@@ -53,7 +69,7 @@ final class Qualidade {
             in = Qualidade.class.getResourceAsStream(RAIZ+nome);
         }
         if (in == null) throw new FileNotFoundException(nome);
-        if (id == 0) System.out.println("[GX_TESTES] Qualidade "+familia+"="+nivel);
+        if (id == 0) System.out.println("[GX_QUALIDADE] Qualidade "+familia+"="+nivel);
         return new DataInputStream(new BufferedInputStream(in,65536));
     }
 }

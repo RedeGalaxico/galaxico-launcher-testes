@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.PlayerModelType;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -137,12 +138,16 @@ public final class PrimeiraPessoa {
         if(p!=null&&Opcoes.animacoes&&peso>0)balanco(p.v,lado,pilha,peso);
     }
 
-    public static void concluir(AvatarRenderState s,SubmitNodeCollector fila){
+    public static void concluir(AvatarRenderState s,SubmitNodeCollector fila,ItemStack principal,ItemStack secundaria){
         if(s==null||!Opcoes.primeiraPessoa||s.isInvisible||s.isSpectator)return;
+        int bitPrincipal = arco || s.mainArm == HumanoidArm.LEFT ? 2 : 1;
+        int maosDaPassagem = MaosIris.visiveis(principal, secundaria, bitPrincipal);
+        if (maosDaPassagem == 0) return;
         var pose=poseDoCorpo();
         long t=System.nanoTime();
         for(int i=0;i<2;i++){
-            if((visiveis&(1<<i))!=0)continue;
+            int bit = 1 << i;
+            if ((visiveis & bit) != 0 || (maosDaPassagem & bit) == 0) continue;
             int sinal=i==0?1:-1;
             int j=Pose.MAO+i*Pose.MAO_TAM;
             boolean usar=pose!=null&&pose.v[j+2]<-.08f;
@@ -159,6 +164,17 @@ public final class PrimeiraPessoa {
                     rumo.add(-sinal*.43f*r.x()*w,.38f*r.y()*w,-.11f*r.z()*w).normalize();
                     torce+=w*(14*r.x()-8*r.y());
                 }
+            }
+            var cabo=FerrumFX.pull(s.id);
+            if(cabo!=null&&(i==1)==(s.mainArm==HumanoidArm.RIGHT)){
+                float h=cabo.brace(),o=cabo.over(),w=cabo.body(),p=cabo.push(),d=cabo.drift();
+                mao.lerp(new Vector3f((.51f-.225f*h+.13f*o+.05f*cabo.tension()-.035f*d)*sinal,-.455f+.305f*h-.345f*o+.082f*p-.038f*d,-.89f-.39f*h+.19f*o-.092f*p+.064f*d),w);
+                rumo.lerp(new Vector3f(-.28f*sinal,.25f+.21f*h-.27f*o,-1f).normalize(),w).normalize();
+                torce+=w*(12-37*h+18*o-6*d);
+            }
+            if((i==1)==(s.mainArm==HumanoidArm.RIGHT)&&(i==1?s.leftHandItemStack:s.rightHandItemStack).isEmpty()){
+                var gesto=GestoFerrum.pose(s);
+                if(gesto!=null)torce+=(float)Math.toDegrees(gesto.primeira(mao,rumo,sinal,false));
             }
             if(largou[i]!=0&&t-largou[i]<205000000L){
                 float u=Math.clamp((t-largou[i])/205000000f,0,1);
@@ -240,6 +256,48 @@ public final class PrimeiraPessoa {
         return true;
     }
 
+    /** A malha vestida e a manga usam a mesma matriz inclusive durante a troca e o balanço. */
+    public static boolean manopla(AvatarRenderState s,boolean principal,net.minecraft.world.item.ItemStack item,float golpe,float baixo,PoseStack matriz,SubmitNodeCollector fila,int luz){
+        if(!ManoplaVestida.corresponde(item)||s.isSpectator)return false;
+        int lado=principal==(s.mainArm==HumanoidArm.RIGHT)?0:1;
+        float sinal=lado==0?1:-1;
+        float troca=(principal?br.com.galaxico.cliente.itens.Troca.principal:br.com.galaxico.cliente.itens.Troca.outra).baixa;
+        float peso=Math.max(troca,Math.clamp(baixo,0,1));
+        float uso=(float)Math.sin(Math.PI*golpe);
+        var natural=repouso(lado);
+        var mao=new Vector3f((.48f-.098f*uso)*sinal,-.333f+.085f*uso-.24f*peso,-1.045f-.08f*uso+.09f*peso);
+        var pose=poseDoCorpo();
+        if(pose!=null){
+            float correr=pose.v[Pose.CORRIDA];
+            mao.x+=pose.v[Pose.BALANCO]*sinal*.65f;
+            mao.y+=pose.v[Pose.BALANCO+1]+.1f*pose.v[Pose.AVANCO_MAO]*sinal;
+            mao.z-=.57f*pose.v[Pose.AVANCO_MAO]*sinal;
+            mao.lerp(natural,.46f*correr);mao.z=Math.min(mao.z,-.886f);
+        }
+        var rumo=new Vector3f(-.34f*sinal,.48f+.17f*uso,-.83f).normalize();
+        var cabo=FerrumFX.pull(s.id);
+        if(cabo!=null&&principal){
+            float h=cabo.brace(),o=cabo.over(),w=cabo.weight();
+            var v=cabo.target().subtract(s.x,s.y+1.45,s.z);
+            double a=Math.toRadians(s.bodyRot+s.yRot);
+            float desvio=Math.clamp((float)(-(v.x*Math.cos(a)+v.z*Math.sin(a))/Math.max(.5,v.length())),-.8f,.8f);
+            mao.lerp(cabo.hand(sinal,desvio),w);
+            rumo.lerp(new Vector3f(-.28f*sinal+.22f*desvio,.31f-.21f*h+.11f*cabo.tension()-.045f*cabo.drift(),-1f).normalize(),w).normalize();
+        }
+        var gesto=principal?GestoFerrum.pose(s):null;
+        if(gesto!=null)gesto.primeira(mao,rumo,sinal,true);
+        visiveis|=1<<lado;
+        ultima[lado].set(mao);ultimoRumo[lado].set(rumo);largou[lado]=System.nanoTime();
+        float torce=-.21f*sinal;
+        if(gesto!=null)torce+=(gesto.rot+.21f)*sinal*gesto.peso;
+        if(cabo!=null&&principal)torce+=sinal*cabo.weight()*(.16f*cabo.tension()-.24f*cabo.brace()+.21f*cabo.over()+.055f*cabo.drift());
+        desenharBraco(s,lado,mao,rumo,torce,matriz,fila,luz,1f);
+        var ante=base(rumo,new Vector3f(0,1,0),torce);
+        var m=new Matrix4f().translation(mao).mul(ante).scale(PX).translate(sinal,-10,0);
+        ManoplaVestida.aplicar(s,lado,item,m,matriz,fila,luz);
+        return true;
+    }
+
     private static void desenharBraco(AvatarRenderState s, int lado, Vector3f mao, Vector3f rumo, float torce, PoseStack pilha, SubmitNodeCollector fila, int claridade,float escala) {
         int sinal = lado == 0 ? 1 : -1;
         // antebraço: +Y do modelo aponta para a mão; o dorso (-Z do modelo) olha para cima
@@ -272,8 +330,22 @@ public final class PrimeiraPessoa {
         partes[ancora] = new Matrix4f(mBraco).translate(5 * sinal, -2, 0);
         var dobrado = new Matrix4f(mAnte).translate(5 * sinal, -2, 0);
         var meioDobrado = new Matrix4f(mJunta).translate(5 * sinal, -2, 0);
-        var ossos = modelo.matrizes(Modelo.PEITO, partes, new float[6], ((Vestido) s).galaxico$panos()[Modelo.PEITO], s.ageInTicks);
-        for (int b = 0; b < ossos.length; b++) {
+        var movel = modelo.movel ? ((Vestido) s).galaxico$moveis()[Modelo.PEITO] : null;
+        var pano = ((Vestido) s).galaxico$panos()[Modelo.PEITO];
+        if (movel != null) {
+            var repouso = new Matrix4f[6];
+            java.util.Arrays.setAll(repouso, i -> new Matrix4f());
+            movel.posar(repouso, new float[6], pano);
+        }
+        // dobras das peças móveis: as filhas do antebraço guardam a própria pose
+        Matrix4f[] dobras = null;
+        if (movel != null) {
+            dobras = new Matrix4f[Modelo.Junta.values().length - 1];
+            dobras[(lado == 0 ? Modelo.Junta.COTOVELO_D : Modelo.Junta.COTOVELO_E).ordinal() - 1] = dobrado;
+            dobras[(lado == 0 ? Modelo.Junta.MEIO_COTOVELO_D : Modelo.Junta.MEIO_COTOVELO_E).ordinal() - 1] = meioDobrado;
+        }
+        var ossos = modelo.matrizes(Modelo.PEITO, partes, new float[6], pano, s.ageInTicks, dobras, movel);
+        if (movel == null) for (int b = 0; b < ossos.length; b++) {
             if (ossos[b] == null) continue;
             int pai = modelo.ossos[b].pai();
             var junta = modelo.ossos[b].junta();
@@ -281,6 +353,8 @@ public final class PrimeiraPessoa {
             else if (junta != Modelo.Junta.NENHUMA || pai >= 0 && ossos[pai] == dobrado) ossos[b] = dobrado;
         }
         Desenho.enviar(modelo, Modelo.PEITO, ossos, pilha, fila, claridade, OverlayTexture.NO_OVERLAY, ((Vestido) s).galaxico$encantadas()[Modelo.PEITO]);
+        if (movel != null) movel.primeiraPessoa(ossos, pilha, fila);
+        else br.com.galaxico.cliente.armadura.EfeitosNaris.enviar(modelo, Modelo.PEITO, ossos, pilha, fila, s.ageInTicks, ((Vestido) s).galaxico$panos()[Modelo.PEITO]);
     }
 
     /** Base com +Y em rumo e -Z o mais perto possível de dorso. */

@@ -26,6 +26,10 @@ public final class Animador {
     private final Tecidos[] panos = new Tecidos[4];
     private long visto, antes;
     private boolean novo = true;
+    /** Blocos entre os pés e o chão, e velocidade do toque no chão deste quadro (partículas das armaduras). */
+    private double altura;
+    private float batida;
+    private boolean noChao = true;
     private float vf, vr, vy, fasePasso, giroPernas, corpoAntes, giroCorpo;
     private final float[] yawPe = new float[2];
     private float yawCorpo, inicioPe, torcao, olharAntes, olharParado, pGira, passoGiro, ergueGiro;
@@ -35,15 +39,19 @@ public final class Animador {
     private float pAnda, pCorre, pAgacha, pAr, pQueda, pNada, pAgua, pRasteja, pEscala, pSenta, pVoa, pGuarda, pSoco, pVanilla;
     private float forca = 1, apoioAndar = .47f, apoioCorrer = .33f, ladoSalto = 1, subidaSalto, subidaAntes;
     private float imovel, seco = 9, noAr, quedaMax, mola, molaVel, faseSubida, faseNado, faseQueda, tempo;
+    private final VooEstimado estimativa = new VooEstimado();
+    private final java.util.UUID jogador;
     private float folgaJato;
     private boolean pulou, noSalto, jatoSustenta, guiaDireita = true, socoDireito = true;
     private float golpeAntes;
     /** Por braço: tem item, o item é bloco e o braço segue a pose do mod (0 durante golpe e uso). */
     private final float[] pSeg = new float[2], pBloco = new float[2], pSolto = {1, 1};
 
-    private Animador() {}
+    private Animador(Avatar avatar) { jogador = avatar.getUUID(); }
 
-    public static void limpar() { TODOS.clear(); }
+    public static void registrarVoo() { VoosVisiveis.registrar(); }
+
+    public static void limpar() { TODOS.clear(); VoosVisiveis.limpar(); }
 
     public static void varrer() {
         long agora = System.nanoTime();
@@ -95,17 +103,23 @@ public final class Animador {
         }
         if(br.com.galaxico.cliente.itens.Itens3D.ocupaOutra(avatar.getId(),avatar.getMainHandItem()))
             (estado.mainArm==net.minecraft.world.entity.HumanoidArm.RIGHT?estado.leftHandItemState:estado.rightHandItemState).clear();
-        var a = TODOS.computeIfAbsent(avatar.getId(), id -> new Animador());
+        var a = TODOS.get(avatar.getId());
+        if (a == null || !a.jogador.equals(avatar.getUUID())) {
+            a = new Animador(avatar);
+            TODOS.put(avatar.getId(), a);
+        }
         a.avancar(avatar, estado);
         var copia = new Pose().copiar(a.pose);
         copia.v[Pose.GIRO] += bracos[8];
         if (!Opcoes.animacoes) copia.peso = 0;
         vestido.galaxico$pose(copia);
-        if (Opcoes.tecidos) for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4; i++) {
             Modelo modelo = vestido.galaxico$pecas()[i];
-            if (modelo == null || modelo.tecidos.length == 0) { a.panos[i] = null; continue; }
+            if (modelo == null || !modelo.movel && (!Opcoes.tecidos || modelo.tecidos.length == 0)) { a.panos[i] = null; continue; }
+            if (modelo.movel) for (var outro : a.panos) if (outro != null && outro.modelo == modelo) { a.panos[i] = outro; break; }
             if (a.panos[i] == null || a.panos[i].modelo != modelo) a.panos[i] = new Tecidos(modelo, i);
-            vestido.galaxico$panos()[i] = a.panos[i].valores();
+            if (Opcoes.tecidos) vestido.galaxico$panos()[i] = a.panos[i].valores();
+            vestido.galaxico$moveis()[i] = a.panos[i].movel;
         }
     }
 
@@ -146,9 +160,36 @@ public final class Animador {
     }
 
     /** Três chaves de um salto: impulso, ápice e chegada ao chão. */
-    private static float salto(float u, float impulso, float apice, float chegada) {
+    public static float salto(float u, float impulso, float apice, float chegada) {
         // parábola pelas três chaves: o membro não para no meio do salto
         return impulso + u * (4 * apice - 3 * impulso - chegada) + u * u * (2 * impulso - 4 * apice + 2 * chegada);
+    }
+
+    private boolean vooLivre(Avatar av, boolean livre) {
+        if (av == Minecraft.getInstance().player && av instanceof Player p) return livre && p.getAbilities().flying;
+        if (!(av instanceof net.minecraft.client.player.RemotePlayer remoto)) return false;
+        if (!livre || VoosVisiveis.sincronizado()) {
+            estimativa.limpar();
+            return livre && VoosVisiveis.contem(jogador);
+        }
+        if (av.onClimbable() || av.isInLava() || remoto.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION)
+                || remoto.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING)) {
+            estimativa.limpar();
+            return false;
+        }
+        return estimativa.atualizar(av.tickCount, av.getY())
+            && av.level().noCollision(av, av.getBoundingBox().move(0, -.08, 0));
+    }
+
+    private static double ateChao(Avatar av) {
+        var pes = av.position();
+        var toque = av.level().clip(new net.minecraft.world.level.ClipContext(pes, pes.add(0, -48, 0),
+            net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, av));
+        return toque.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 48 : pes.y - toque.getLocation().y;
+    }
+
+    void mover(br.com.galaxico.cliente.armadura.movel.Movel movel, float dt, float relogio, float corrida, float flutua, float inercia, float descida, float pouso) {
+        movel.mover(dt, tempo, relogio, corrida, flutua, inercia, descida, pouso, vf, vr, vy, giroCorpo, fasePasso, pAnda, pCorre, pAr, noAr, pose.v, altura, noChao, batida);
     }
 
     private void avancar(Avatar av, AvatarRenderState s) {
@@ -185,8 +226,9 @@ public final class Animador {
         // com jetpack, só é voo enquanto o motor empurra; a folga evita trocar de pose a cada toque no pulo
         if (jato != null && jato.sustenta()) folgaJato = .35f; else folgaJato -= dt;
         jatoSustenta = !av.onGround() && folgaJato > 0;
-        boolean voando = !av.onGround() && !sentado && !molhado && !s.isFallFlying
-            && (av instanceof Player p && p.getAbilities().flying || jato != null && jatoSustenta);
+        boolean livre = !av.onGround() && !sentado && !molhado && !s.isFallFlying && s.swimAmount <= 0
+            && !s.isSpectator && !s.isAutoSpinAttack && s.deathTime <= 0 && !av.isSleeping();
+        boolean voando = vooLivre(av, livre) || livre && jato != null && jatoSustenta;
         boolean escalando = av.onClimbable() && !av.onGround() && !voando && !sentado;
         boolean deitado = s.swimAmount > 0;
         boolean agua = molhado && !deitado && !av.onGround() && !sentado && !voando;
@@ -196,6 +238,9 @@ public final class Animador {
         // descer degrau ou laje não é queda: só conta pulo de verdade ou tempo maior no ar
         pulou = solto && (pulou || my > 5);
         boolean saltou = solto && (pulou || noAr > .34f);
+        noChao = chao || sentado;
+        batida = noChao && dt > 0 ? quedaMax : 0;
+        altura = noChao ? 0 : ateChao(av);
         if (!solto) {
             if (chao && quedaMax > 6.8f) molaVel += Math.min((quedaMax - 5) * 13, 105) * (1 - .55f * suave(rapidez / 4)); // correndo, o passo seguinte absorve
             quedaMax = 0;
@@ -241,7 +286,7 @@ public final class Animador {
         forca = Math.clamp(.3f + .175f * rapidez, .4f, 1.1f);
         apoioAndar = mix(.47f, .4f, suave((rapidez - 4.4f) / 2.2f));
         apoioCorrer = mix(.33f, .28f, suave((rapidez - 5.8f) / 4));
-        if (!saltou) fasePasso += (re ? -1 : 1) * ritmo(rapidez, Math.max(.1f, s.scale * s.ageScale)) * dt;
+        if (!saltou && !voando) fasePasso += (re ? -1 : 1) * ritmo(rapidez, Math.max(.1f, s.scale * s.ageScale)) * dt;
         fasePasso -= (float) Math.floor(fasePasso);
         faseSubida += vy * dt / 1.15f;
         // fase somada quadro a quadro: multiplicar o tempo total pela velocidade faz os membros saltarem quando ela muda
@@ -250,7 +295,11 @@ public final class Animador {
 
         montar(av, s, rapidez, sentado, dt);
         pose.peso = 1 - pVanilla;
-        if (Opcoes.tecidos && dt > 0) for (var pano : panos) if (pano != null) pano.mover(dt, tempo, this, pose, s);
+        if (dt > 0) for (int i = 0; i < 4; i++) {
+            boolean repetido = panos[i] == null;
+            for (int j = 0; j < i; j++) repetido |= panos[j] == panos[i];
+            if (!repetido) panos[i].mover(dt, tempo, this, pose, s);
+        }
         novo = false;
     }
 

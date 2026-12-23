@@ -35,6 +35,8 @@ public final class Modelo {
     public record Tecido(int osso, float dx, float dz, float peso, float fase, int perna, float torcao, float estufa) {}
 
     public final String id;
+    /** Armadura com peças móveis e partículas próprias (pacote movel). */
+    public final boolean movel;
     public final Identifier textura;
     public final Osso[] ossos;
     public final Tecido[] tecidos;
@@ -56,10 +58,10 @@ public final class Modelo {
         var partes = chave.getPath().split("/");
         if (partes.length < 2 || partes.length > 3 || !PLANETAS.contains(partes[0])) return new Object[0];
         String versao = partes.length == 2 ? "v1" : partes[1];
-        if (!versao.matches("v[1-4]")) return new Object[0];
+        if (!versao.matches("v(?:[1-9]|10)")) return new Object[0];
         for (int i = 0; i < PECAS.length; i++) {
             if (!PECAS[i].equals(partes[partes.length - 1])) continue;
-            var modelo = carregar(partes[0] + "_" + versao.charAt(1));
+            var modelo = carregar(partes[0] + "_" + versao.substring(1));
             return modelo == null ? new Object[0] : new Object[]{modelo, i};
         }
         return new Object[0];
@@ -81,7 +83,7 @@ public final class Modelo {
         return modelo;
     }
 
-    public static void esquecer() { PRONTOS.clear(); POR_ITEM.clear(); }
+    public static void esquecer() { br.com.galaxico.cliente.armadura.movel.Movel.esquecer(); PRONTOS.clear(); POR_ITEM.clear(); }
 
     private static String texto(DataInputStream d) throws IOException {
         var b = new byte[d.readShort()];
@@ -93,8 +95,31 @@ public final class Modelo {
     private final boolean[] comLuz=new boolean[PECAS.length];
     private int[] comFaces,emissivos;
 
+    private final MalhaPano[] panosFlex,panosAcesos;
+    private final int[] flexiveis;
+    private final boolean[] pecaFlex = new boolean[4];
+
+    Matrix4f[] rigidos(Matrix4f[] matrizes, int peca) {
+        if(!pecaFlex[peca])return matrizes;
+        Matrix4f[] solidos=matrizes.clone();
+        for(int i:flexiveis)solidos[i]=null;
+        return solidos;
+    }
+
+    void desenharPanos(PoseStack.Pose pose, VertexConsumer saida, Matrix4f[] m, int claridade, int camada) {
+        for(int i:flexiveis)if(m[i]!=null){
+            panosFlex[i].emitir(pose,saida,m[ossos[i].pai()],m[i],m[i+1],foscos[i],claridade,camada);
+        }
+    }
+
+    void desenharBordados(PoseStack.Pose pose, VertexConsumer saida, Matrix4f[] m,int camada) {
+        for(int i:flexiveis) if(m[i]!=null && panosAcesos[i]!=null)
+            panosAcesos[i].emitir(pose,saida,m[ossos[i].pai()],m[i],m[i+1],acesos[i],LightCoordsUtil.FULL_BRIGHT,camada);
+    }
+
     private Modelo(String id, DataInputStream d) throws IOException {
         this.id = id;
+        movel = br.com.galaxico.cliente.armadura.movel.Movel.existe(id);
         textura = Identifier.fromNamespaceAndPath("galaxico", "textures/armaduras/" + id + ".png");
         if (!"GXA1".equals(texto(d))) throw new IOException("formato");
         ossos = new Osso[d.readShort()];
@@ -163,6 +188,15 @@ public final class Modelo {
             porPeca[p]=java.util.stream.IntStream.range(0,ossos.length).filter(i->ossos[i].peca==parte).toArray();
         }
         comFaces=java.util.stream.IntStream.range(0,ossos.length).filter(i->foscos[i].length>0).toArray();
+        panosFlex = new MalhaPano[ossos.length];
+        panosAcesos = new MalhaPano[ossos.length];
+        for(int i=0;i<ossos.length;i++)if(ossos[i].nome().startsWith(MalhaPano.PREFIXO)){
+            if(i+1>=ossos.length || ossos[i+1].pai()!=i || !ossos[i+1].nome().endsWith("_tip")) throw new IllegalArgumentException(ossos[i].nome());
+            panosFlex[i]=new MalhaPano(ossos[i],foscos[i]);
+            if(acesos[i].length>0) panosAcesos[i]=new MalhaPano(ossos[i],acesos[i]);
+            pecaFlex[ossos[i].peca()]=true;
+        }
+        flexiveis=java.util.stream.IntStream.range(0,ossos.length).filter(i->panosFlex[i]!=null).toArray();
         emissivos=java.util.stream.IntStream.range(0,ossos.length).filter(i->acesos[i].length>0).toArray();
     }
 
@@ -171,6 +205,17 @@ public final class Modelo {
      * juntas: cotovelo, joelho e tornozelo (D/E) em radianos (valor de xRot); pano: 4 valores por tecido (x, y, z, estufa).
      */
     public Matrix4f[] matrizes(int peca, Matrix4f[] partes, float[] juntas, float[] pano, float tempo) {
+        return matrizes(peca, partes, juntas, pano, tempo, null);
+    }
+
+    /** No assento a dobra também tem rotação lateral e comprimentos próprios. */
+    public Matrix4f[] matrizes(int peca, Matrix4f[] partes, float[] juntas, float[] pano, float tempo, Matrix4f[] articulacoes) {
+        return matrizes(peca, partes, juntas, pano, tempo, articulacoes, null);
+    }
+
+    /** movel: pose própria dos ossos que não são parte do corpo nem junta. */
+    public Matrix4f[] matrizes(int peca, Matrix4f[] partes, float[] juntas, float[] pano, float tempo, Matrix4f[] articulacoes, br.com.galaxico.cliente.armadura.movel.Movel movel) {
+        var solto = new float[6];
         var saida = new Matrix4f[ossos.length];
         if(peca<0||peca>=porPeca.length)return saida;
         for (int i : porPeca[peca]) {
@@ -181,7 +226,8 @@ public final class Modelo {
             float rx = 0, ry = 0, rz = 0, sx = 1, sy = 1;
             if (osso.junta != Junta.NENHUMA) {
                 int j = osso.junta.ordinal() - 1;
-                rx = j < 6 ? juntas[j] : juntas[j - 6] / 2;
+                if (articulacoes != null) base = articulacoes[j];
+                else rx = j < 6 ? juntas[j] : juntas[j - 6] / 2;
             }
             if (t >= 0 && pano != null) {
                 rx += pano[t * 4];
@@ -191,10 +237,14 @@ public final class Modelo {
                 sx = 1 + e;
                 sy = 1 - e * .9f;
             }
+            float mx = 0, my = 0, mz = 0;
+            if (movel != null && osso.pai >= 0 && osso.junta == Junta.NENHUMA && movel.osso(i, solto)) {
+                rx = solto[0]; ry = solto[1]; rz = solto[2]; mx = solto[3]; my = solto[4]; mz = solto[5];
+            }
             if (pulsa[i]) sx = sy = 1 + .03f * (1 + (float) Math.sin(tempo * .08f));
             if (osso.junta != Junta.NENHUMA) sx = 1.004f;
-            if (rx == 0 && ry == 0 && rz == 0 && sx == 1 && sy == 1) { saida[i] = base; continue; }
-            saida[i] = new Matrix4f(base).translate(osso.x, osso.y, osso.z).rotateZYX(rz, ry, rx)
+            if (rx == 0 && ry == 0 && rz == 0 && sx == 1 && sy == 1 && mx == 0 && my == 0 && mz == 0) { saida[i] = base; continue; }
+            saida[i] = new Matrix4f(base).translate(osso.x + mx, osso.y + my, osso.z + mz).rotateZYX(rz, ry, rx)
                 .scale(sx, sy, osso.junta != Junta.NENHUMA ? 1 : sx).translate(-osso.x, -osso.y, -osso.z);
         }
         return saida;
@@ -209,6 +259,10 @@ public final class Modelo {
         for (int i : (luz?emissivos:comFaces)) {
             var dados = luz ? acesos[i] : foscos[i];
             if (matrizes[i] == null || dados.length == 0) continue;
+            if(panosFlex[i]!=null){
+                (luz?panosAcesos[i]:panosFlex[i]).emitir(pose,saida,matrizes[ossos[i].pai()],matrizes[i],matrizes[i+1],dados,luz?LightCoordsUtil.FULL_BRIGHT:claridade,camada);
+                continue;
+            }
             pose.pose().mul(matrizes[i], m);
             emitir(saida, m, dados, luz ? LightCoordsUtil.FULL_BRIGHT : claridade, camada);
         }

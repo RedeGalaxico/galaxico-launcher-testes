@@ -1,21 +1,25 @@
 {
   "schemaVersion": 1,
   "id": "galaxico",
-  "version": "2.8.1-testes.8",
+  "version": "2.10.48-testes.1",
   "name": "Galáxico",
-  "description": "Melhorias visuais do servidor Galáxico: armaduras 3D dos oito planetas com tecidos em movimento, animações de corpo em primeira e terceira pessoa, 15 jetpacks animados com fogo e partículas próprias, itens 3D (.gxi) com ossos, animações, efeitos e poses de braço, e zoom de Paralaxe. Agulhas modulares com piloto animado, motores independentes e suspensão. Opcional: o servidor funciona sem o mod.",
+  "description": "Melhorias visuais do servidor Galáxico: armaduras 3D dos oito planetas com tecidos em movimento, animações de corpo em primeira e terceira pessoa, 30 jetpacks animados com fogo e partículas próprias, itens 3D (.gxi) com ossos, animações, efeitos e poses de braço, e zoom de Paralaxe. Agulhas modulares com piloto animado, motores independentes e suspensão. Céus e luas planetários com esferas 3D durante a aproximação no Espaço. Opcional: o servidor funciona sem o mod.",
   "authors": [
     "Galáxico"
   ],
   "environment": "client",
   "entrypoints": {
-    "preLaunch": ["br.com.galaxico.cliente.MemoriaInicial"],
+    "preLaunch": [
+      "br.com.galaxico.cliente.MemoriaInicial"
+    ],
     "client": [
-      "br.com.galaxico.cliente.GalaxicoCliente"
+      "br.com.galaxico.cliente.GalaxicoCliente",
+      "br.com.galaxico.atmosferas.Orbita"
     ]
   },
   "mixins": [
-    "galaxico.mixins.json"
+    "galaxico.mixins.json",
+    "atmosferas.mixins.json"
   ],
   "depends": {
     "minecraft": "26.3",
@@ -28,6 +32,7 @@
     "fabric-resource-loader-v1": "*"
   },
   "breaks": {
-    "galaxico_armaduras": "*"
+    "galaxico_armaduras": "*",
+    "galaxico_atmosferas": "*"
   }
 }

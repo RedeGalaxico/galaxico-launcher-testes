@@ -1,0 +1,160 @@
+{
+  "texturas": [
+    {
+      "id": "texturas.itens",
+      "nome": "Itens",
+      "niveis": [
+        {
+          "bytes": 3154451456
+        },
+        {
+          "bytes": 335092736
+        },
+        {
+          "bytes": 158514176
+        }
+      ]
+    },
+    {
+      "id": "texturas.naves",
+      "nome": "Naves",
+      "niveis": [
+        {
+          "bytes": 477102080
+        },
+        {
+          "bytes": 119275520
+        },
+        {
+          "bytes": 29818880
+        }
+      ]
+    },
+    {
+      "id": "texturas.mobs",
+      "nome": "Mobs",
+      "niveis": [
+        {
+          "bytes": 195608576
+        },
+        {
+          "bytes": 48902144
+        },
+        {
+          "bytes": 12652544
+        }
+      ]
+    },
+    {
+      "id": "texturas.armaduras",
+      "nome": "Armaduras",
+      "niveis": [
+        {
+          "bytes": 981868544
+        },
+        {
+          "bytes": 245473280
+        },
+        {
+          "bytes": 67395584
+        }
+      ]
+    },
+    {
+      "id": "texturas.npcs",
+      "nome": "NPCs",
+      "niveis": [
+        {
+          "bytes": 293601280
+        },
+        {
+          "bytes": 73400320
+        },
+        {
+          "bytes": 4587520
+        }
+      ]
+    },
+    {
+      "id": "texturas.hud",
+      "nome": "HUDs",
+      "niveis": [
+        {
+          "bytes": 1429834004
+        },
+        {
+          "bytes": 708493452
+        },
+        {
+          "bytes": 256266056
+        }
+      ]
+    }
+  ],
+  "modelos": [
+    {
+      "id": "naves.agulha",
+      "nome": "Agulha",
+      "niveis": [
+        {
+          "triangulos": 121280,
+          "bytes": 10662444
+        },
+        {
+          "triangulos": 95786,
+          "bytes": 6352908
+        },
+        {
+          "triangulos": 48494,
+          "bytes": 3232332
+        }
+      ]
+    },
+    {
+      "id": "naves.vagalume",
+      "nome": "Vaga-Lume",
+      "niveis": [
+        {
+          "triangulos": 360004,
+          "bytes": 31727424
+        },
+        {
+          "triangulos": 284336,
+          "bytes": 15697152
+        },
+        {
+          "triangulos": 143960,
+          "bytes": 8474880
+        }
+      ]
+    }
+  ],
+  "referencia": [
+    {
+      "nivel": "Alta",
+      "ram": 9595518976,
+      "atlas": 1940684800
+    },
+    {
+      "nivel": "Média",
+      "ram": 8784969728,
+      "atlas": 907214848
+    },
+    {
+      "nivel": "Baixa",
+      "ram": 8674869248,
+      "atlas": 671121408
+    }
+  ],
+  "pilha": {
+    "partes": 11,
+    "interface": {
+      "sha1": "90bf8310db9b18e9632512c97e40c2b5bfdb9c34",
+      "pngs": 54,
+      "bytesRgba8": 113588376
+    },
+    "partesDaReferenciaRamAtlas": 10,
+    "versao": "2.10.28",
+    "pixelsRgba8ElegiveisAdicionais": 0
+  }
+}

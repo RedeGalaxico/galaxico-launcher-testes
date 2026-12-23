@@ -13,9 +13,9 @@ namespace Galaxico.Launcher
         public string Minecraft = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
         public string Jogo = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Config.PastaJogo);
         public bool Autoatualizar = true;
-        public bool SomentePerfil;
         public bool Silencioso;   // --sincronizar: instala/atualiza sem janela e sai (código 0 = ok)
         public string AtualizadoDe; // posto pelo próprio launcher depois de se trocar por uma versão nova
+        public bool SomentePerfil;  // --somente-perfil: usa apenas o Minecraft Launcher
         public bool Portatil;       // --portatil: roda de onde estiver, sem se instalar no PC
         public bool RecemInstalado; // --instalado: posto pelo .exe baixado ao abrir a cópia instalada
         public string[] Originais = new string[0];
@@ -34,8 +34,8 @@ namespace Galaxico.Launcher
                 else if (a == "--sem-autoatualizar") o.Autoatualizar = false;
                 else if (a == "--atualizado-de" && prox != null) { o.AtualizadoDe = prox; i++; }
                 else if (a == "--sincronizar") o.Silencioso = true;
-                else if (a == "--somente-perfil") o.SomentePerfil = true;
                 else if (a == "--portatil") o.Portatil = true;
+                else if (a == "--somente-perfil") o.SomentePerfil = true;
                 else if (a == "--instalado") o.RecemInstalado = true;
             }
             return o;

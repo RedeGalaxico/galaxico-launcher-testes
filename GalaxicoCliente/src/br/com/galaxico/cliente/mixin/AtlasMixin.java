@@ -13,7 +13,7 @@ abstract class AtlasMixin {
     @Redirect(method="stitch",at=@At(value="NEW", target="net/minecraft/client/renderer/texture/Stitcher"))
     private Stitcher<SpriteContents> gxAtlas(int w,int h,int mip,int filtro){
         String id=location.toString();
-        if(mip==0 && !Boolean.getBoolean("galaxico.testes.atlasOriginal") &&
+        if(mip==0 && !Boolean.getBoolean("galaxico.otimizacao.atlasOriginal") &&
            (id.equals("minecraft:textures/atlas/items.png") || id.equals("minecraft:textures/atlas/blocks.png")))
             return new AtlasCompacto(w,h,mip,filtro,id);
         return new Stitcher<>(w,h,mip,filtro);

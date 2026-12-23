@@ -1,6 +1,6 @@
 {
   "repositorio": "RedeGalaxico/galaxico-launcher-testes",
-  "launcher": "1.5.0",
+  "launcher": "1.5.16",
   "minecraft": "26.3",
   "fabricLoader": "0.19.5",
   "nomeInstalacao": "Galáxico Testes",
@@ -9,7 +9,7 @@
     "nome": "Galáxico Testes",
     "endereco": "127.0.0.1:25566"
   },
-  "galaxico": "F:/⬜ IA/⬜ GALAXICO/⬜ PLUGINS E MODS DESCOMPILADOS/mods/GalaxicoClienteTestes",
+  "galaxico": "F:/⬜ IA/⬜ GALAXICO/⬜ TRABALHO TIER 1/launcher-oficial/GalaxicoCliente",
   "mods": [
     {
       "id": "fabric-api",
