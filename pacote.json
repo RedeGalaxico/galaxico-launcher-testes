@@ -9,7 +9,7 @@
     "nome": "Galáxico Testes",
     "endereco": "127.0.0.1:25566"
   },
-  "galaxico": "F:/⬜ IA/⬜ GALAXICO/⬜ TRABALHO TIER 1/mod-2.10.56-testes",
+  "galaxico": "F:/⬜ IA/⬜ GALAXICO/⬜ TRABALHO TIER 1/mod-2.10.58-testes",
   "mods": [
     {
       "id": "fabric-api",
@@ -28,6 +28,18 @@
       "nome": "Iris",
       "versao": "1.11.7+26.3-fabric",
       "modrinth": "vTN4NRGW"
+    },
+    {
+      "id": "jei",
+      "nome": "Just Enough Items",
+      "versao": "31.24.0.132",
+      "modrinth": "s5IfQyC6"
+    },
+    {
+      "id": "mezz_config",
+      "nome": "MezzConfig",
+      "versao": "0.7.6",
+      "modrinth": "MzGKWwYI"
     }
   ]
 }
