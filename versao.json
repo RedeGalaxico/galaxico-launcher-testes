@@ -1,7 +1,7 @@
 {
-  "tag": "v2.10.51-testes.1-mc26.3",
-  "launcher": "1.5.18",
+  "tag": "v2.10.53-testes.1-mc26.3",
+  "launcher": "1.5.19",
   "minecraft": "26.3",
-  "mod": "2.10.51-testes.1",
-  "jar_sha256": "e486b340d8f4bc7f18b56a5748df0a635163c0f0687389f8d48aa1db1bf1ae1e"
+  "mod": "2.10.53-testes.1",
+  "jar_sha256": "910bf9629f494704b216c808b33cfd64d369752b429e2be560603e3c06292ac3"
 }

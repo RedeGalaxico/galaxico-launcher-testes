@@ -24,6 +24,12 @@ O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o per
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
 
+## Cliente de testes 2.10.53-testes.1 · Abastecer tudo e trilha em voo
+
+- Traz os sabres da 2.10.52 para o canal de testes.
+- A 19ª parte dos pacotes tem os botões "Tudo" dos painéis do jetpack e do hangar. O abastecimento e a trilha em voo mudam nos plugins do servidor.
+- Launcher 1.5.19: a pré-carga verifica as 19 partes.
+
 ## Cliente de testes 2.10.48-testes.2 · Correções e desempenho
 
 - As armaduras e naves não perdem mais o modelo quando os recursos são recarregados no meio do jogo. `ProgramaLocal` guardava o programa gráfico compilado, que o jogo destrói na recarga. Agora guarda só a receita.
