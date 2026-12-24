@@ -69,7 +69,7 @@ public final class Itens3D {
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Identifier.fromNamespaceAndPath("galaxico", "mira_itens"), Efeitos::hud);
     }
 
-    public static void limpar() { INSTANCIAS.clear(); ESTATICAS.clear(); Faisca.vivas = 0; }
+    public static void limpar() { INSTANCIAS.clear(); ESTATICAS.clear(); IconesGuardados.limpar(); Faisca.vivas = 0; }
 
     public static boolean efeitosLigados() { return Opcoes.efeitosItens; }
 
@@ -159,6 +159,11 @@ public final class Itens3D {
     // ------------------------------------------------------------------ ganchos
 
     /** ItemModelResolver.appendItemLayers: devolve true quando a camada do .gxi substituiu o modelo do pacote. */
+    /** O mod pode trocar o desenho deste item conforme o momento ou as opções. */
+    public static boolean proprio(net.minecraft.resources.Identifier modelo) {
+        return modelo == null || POR_MODELO.containsKey(modelo) || Vanilla3D.espada(modelo) != null;
+    }
+
     public static boolean substituir(ItemModelResolver resolvedor, ItemStackRenderState estado, ItemStack pilha, ItemDisplayContext ctx,
                                      Level mundo, ItemOwner dono, int semente) {
         if (!Opcoes.itens3d || POR_MODELO.isEmpty() || pilha == desvio || pilha.isEmpty()) return false;
@@ -252,7 +257,10 @@ public final class Itens3D {
         camada.setupSpecialModel(Desenhista.INSTANCIA, q);
         estado.appendModelIdentityElement(g);
         estado.appendModelIdentityElement(q);
-        if (g.animado && semDono) estado.setAnimated();
+        // Só pede desenho contínuo na interface quem de fato se mexe ali. O brilho do encantamento também anda.
+        boolean encantado = pilha.hasFoil();
+        if (encantado) estado.appendModelIdentityElement(ItemStackRenderState.FoilType.STANDARD);
+        if (semDono && (encantado || q.inst.vivo || Boolean.getBoolean("galaxico.otimizacao.iconesOriginais"))) estado.setAnimated();
         return true;
     }
 
@@ -262,7 +270,7 @@ public final class Itens3D {
         int indice=qual+1+(c.pilha.is(net.minecraft.world.item.Items.WATER_BUCKET)?g.estados.length+1:0);
         var inst = arr[indice];
         if (inst == null) inst = arr[indice] = new Instancia(-1);
-        if (inst.g != g || agora - inst.visto > 3_000_000L) {
+        if (inst.g != g || inst.vivo && agora - inst.visto > 3_000_000L) {
             inst.estatico(g, qual, (agora - inicio) / 1e9f,c);
             inst.visto = agora;
         }

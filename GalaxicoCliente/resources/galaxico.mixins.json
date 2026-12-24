@@ -24,6 +24,16 @@
     "FormaMixin",
     "QuadMixin",
     "FrotaMixin",
+    "ItensGpuMixin",
+    "CompositeModelAccessor",
+    "CamadaItemAccessor",
+    "PoseAccessor",
+    "ModelosAccessor",
+    "ItemEstadoAccessor",
+    "PecaEstadoAccessor",
+    "PecaDonaMixin",
+    "PecaModeloMixin",
+    "PecaVisivelMixin",
     "ProgramaMixin",
     "ArmorLayerMixin",
     "AvatarRendererMixin",
@@ -75,7 +85,10 @@
     "LinhaMixin",
     "LunetaMixin",
     "TextoMarcadorMixin",
-    "MarcadorMixin"
+    "MarcadorMixin",
+    "IconesMixin",
+    "CaixaChaoMixin",
+    "CopiasChaoMixin"
   ],
   "injectors": {
     "defaultRequire": 1

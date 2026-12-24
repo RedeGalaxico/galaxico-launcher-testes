@@ -164,7 +164,7 @@ public final class MalhaPlaca {
 
     /** Chamado no lugar do emissor. Falso quando a peça deve ser emitida vértice a vértice. */
     static boolean pedir(Modelo modelo, int peca, RenderType tipo, Matrix4f pose, Matrix4f[] ossos, int claridade, int camada) {
-        if (aberto == null || desligado || tipo.sortOnUpload() || ossos.length > OSSOS || modelo.temPano()) return false;
+        if (aberto == null || desligado || tipo.sortOnUpload() || ossos.length > OSSOS) return false;
         try {
             if (!pronta()) return false;
             var chave = new Chave(modelo, peca, tipo.format());

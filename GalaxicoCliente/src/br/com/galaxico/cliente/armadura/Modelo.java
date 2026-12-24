@@ -83,7 +83,7 @@ public final class Modelo {
         return modelo;
     }
 
-    public static void esquecer() { br.com.galaxico.cliente.armadura.movel.Movel.esquecer(); PRONTOS.clear(); POR_ITEM.clear(); }
+    public static void esquecer() { br.com.galaxico.cliente.armadura.movel.Movel.esquecer(); PRONTOS.clear(); POR_ITEM.clear(); br.com.galaxico.cliente.itens.Vitrine.esquecer(); }
 
     private static String texto(DataInputStream d) throws IOException {
         var b = new byte[d.readShort()];
@@ -299,12 +299,23 @@ public final class Modelo {
         return saida;
     }
 
+    /** Caixa da peça na pose recebida. */
+    public void medir(int peca, Matrix4f[] matrizes, org.joml.Vector3f a, org.joml.Vector3f b) {
+        var v = new org.joml.Vector3f();
+        for (int i : porPeca[peca]) if (matrizes[i] != null) for (var d : new float[][]{foscos[i], acesos[i]})
+            for (int q = 0; q < d.length; q += QUAD) for (int k = q + 3; k < q + QUAD; k += 5) {
+                matrizes[i].transformPosition(d[k], d[k + 1], d[k + 2], v);
+                a.min(v);
+                b.max(v);
+            }
+    }
+
     public boolean temLuz(int peca) {
         return peca>=0&&peca<comLuz.length&&comLuz[peca];
     }
 
     public void desenhar(PoseStack.Pose pose, VertexConsumer saida, Matrix4f[] matrizes, boolean luz, int claridade, int camada) {
-        if (flexiveis.length == 0 && EmBloco.desenhar(saida, pose.pose(), matrizes, luz ? emissivos : comFaces, luz ? acesos : foscos, luz ? LightCoordsUtil.FULL_BRIGHT : claridade, camada)) return;
+        if (soRigidos(matrizes) && EmBloco.desenhar(saida, pose.pose(), matrizes, luz ? emissivos : comFaces, luz ? acesos : foscos, luz ? LightCoordsUtil.FULL_BRIGHT : claridade, camada)) return;
         var m = new Matrix4f();
         for (int i : (luz?emissivos:comFaces)) {
             var dados = luz ? acesos[i] : foscos[i];
@@ -318,12 +329,17 @@ public final class Modelo {
         }
     }
 
-    boolean temPano() { return flexiveis.length > 0; }
+    /** Os panos flexíveis têm emissor próprio. Sem eles na lista, só restam peças rígidas. */
+    private boolean soRigidos(Matrix4f[] m) {
+        for (int i : flexiveis) if (m[i] != null) return false;
+        return true;
+    }
 
     /** Malha da peça sem pose. A camada guarda o osso e, no bit 10, se a face tem luz própria. */
     void emRepouso(VertexConsumer saida, int peca) {
         var um = new Matrix4f();
         for (int i : porPeca[peca]) {
+            if (panosFlex[i] != null) continue;
             if (foscos[i].length > 0) emitir(saida, um, foscos[i], 0, i);
             if (acesos[i].length > 0) emitir(saida, um, acesos[i], 0, i | 1024);
         }

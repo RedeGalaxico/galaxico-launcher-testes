@@ -18,6 +18,9 @@ import java.util.WeakHashMap;
 /** Liga uma armadura Tier 1 ao jogador: recebe o movimento do Animador, posa os ossos móveis e desenha as partículas. */
 public final class Movel {
     private static final Identifier BRANCO = Identifier.fromNamespaceAndPath("galaxico", "textures/jetpacks/branco.png");
+    /** Brilho suave em volta de cada partícula, como no visualizador. Com shader, o próprio pacote faz o halo. */
+    private static final Identifier HALO = Identifier.fromNamespaceAndPath("galaxico", "textures/efeitos/halo.png");
+    private static final double ALCANCE = 2;
     private static final double GRAU = 180 / Math.PI, LONGE2 = 1024, DETALHE2 = 576;
     private static final Map<Modelo, Movel> PARADOS = new WeakHashMap<>();
 
@@ -141,11 +144,11 @@ public final class Movel {
         boolean mundo = Math.abs(cam.x + base.m30() - corpo.x) < 3 && Math.abs(cam.y + base.m31() - corpo.y) < 4 && Math.abs(cam.z + base.m32() - corpo.z) < 3;
         if (mundo && d2 > LONGE2) return;
         boolean proprio = this != PARADOS.get(modelo);
-        long agora = System.nanoTime(), validade = SEMPRE || !mundo || !proprio ? 0 : d2 < 36 ? 8_000_000L : d2 < DETALHE2 ? 24_000_000L : 48_000_000L;
+        long agora = System.nanoTime(), validade = SEMPRE || !mundo || !proprio ? 0 : d2 < 144 ? 0 : d2 < DETALHE2 ? 12_000_000L : 24_000_000L;
         if (validade > 0 && feitas != 0 && agora - feitas < validade && pecas == pecasFeitas) {
             double[] J = rastroFeito == null ? null : rastroFeito.clone();
             if (J != null) { J[3] -= cam.x; J[7] -= cam.y; J[11] -= cam.z; }
-            enviar(pilha, fila, F, J, corteFeito);
+            enviar(pilha, fila, F, J, corteFeito, d2 < 256);
             return;
         }
         double[] dir = {1, 0, 0}, cima = {0, F[5] > 0 ? -1 : 1, 0}, olho = null;
@@ -176,7 +179,7 @@ public final class Movel {
             J[3] -= cam.x; J[7] -= cam.y; J[11] -= cam.z;
         } else rastroFeito = null;
         corteFeito = corte; pecasFeitas = pecas; feitas = validade > 0 ? agora : 0;
-        enviar(pilha, fila, F, J, corte);
+        enviar(pilha, fila, F, J, corte, d2 < 256);
     }
 
     /** Partículas dos braços em primeira pessoa: ossos já no espaço da câmera, nulos fora do braço desenhado. */
@@ -200,7 +203,7 @@ public final class Movel {
             }
             if (menor > 9) e.quads[i + 12] = 0; else e.quads[i + 12] *= .8f;
         }
-        enviar(pilha, fila, F, null, e.total);
+        enviar(pilha, fila, F, null, e.total, true);
     }
 
     private boolean acesa() {
@@ -220,7 +223,7 @@ public final class Movel {
         e.olhar(d, r, u);
     }
 
-    private void enviar(PoseStack pilha, SubmitNodeCollector fila, double[] F, double[] J, int corte) {
+    private void enviar(PoseStack pilha, SubmitNodeCollector fila, double[] F, double[] J, int corte, boolean halo) {
         if (e.total == 0) return;
         var pontos = new float[e.total * 12];
         var cores = new int[e.total];
@@ -240,10 +243,41 @@ public final class Movel {
         }
         int total = n;
         if (total == 0) return;
+        if (halo && !br.com.galaxico.cliente.jetpack.FrotaGpu.comShader()) halos(pilha, fila, F, J, corte);
         fila.order(3).submitCustomGeometry(pilha, RenderTypes.entityTranslucentEmissive(BRANCO), (pose, saida) -> {
             for (int q = 0; q < total; q++) for (int v = 0; v < 4; v++) {
                 int i = q * 12 + v * 3;
                 saida.addVertex(pontos[i], pontos[i + 1], pontos[i + 2], cores[q], .5f, .5f, OverlayTexture.NO_OVERLAY, 15728880, 0, 0, 1);
+            }
+        });
+    }
+    private void halos(PoseStack pilha, SubmitNodeCollector fila, double[] F, double[] J, int corte) {
+        var pontos = new float[e.total * 12];
+        var cores = new int[e.total];
+        int n = 0;
+        var x = e.quads;
+        for (int q = 0; q < e.total; q++) {
+            int i = q * Especial.CAMPOS;
+            double la = Math.sqrt(x[i + 3] * x[i + 3] + x[i + 4] * x[i + 4] + x[i + 5] * x[i + 5]), lb = Math.sqrt(x[i + 6] * x[i + 6] + x[i + 7] * x[i + 7] + x[i + 8] * x[i + 8]);
+            if (la < 1e-6 || lb < 1e-6) continue;
+            int op = (int) (255 * .48 * Math.min(1, x[i + 12]) * (1 - Math.exp(-7 * la * lb)));
+            if (op < 4) continue;
+            var m = q < corte ? F : J;
+            double ka = 1 + ALCANCE / la, kb = 1 + ALCANCE / lb;
+            for (int k = 0; k < 3; k++) {
+                double a = m[k * 4], b = m[k * 4 + 1], c = m[k * 4 + 2];
+                float p = (float) (a * x[i] + b * x[i + 1] + c * x[i + 2] + m[k * 4 + 3]);
+                float s = (float) ((a * x[i + 3] + b * x[i + 4] + c * x[i + 5]) * ka), t = (float) ((a * x[i + 6] + b * x[i + 7] + c * x[i + 8]) * kb);
+                pontos[n * 12 + k] = p - s - t; pontos[n * 12 + 3 + k] = p + s - t; pontos[n * 12 + 6 + k] = p + s + t; pontos[n * 12 + 9 + k] = p - s + t;
+            }
+            cores[n++] = op << 24 | canal(x[i + 9]) << 16 | canal(x[i + 10]) << 8 | canal(x[i + 11]);
+        }
+        int total = n;
+        if (total == 0) return;
+        fila.order(2).submitCustomGeometry(pilha, RenderTypes.entityTranslucentEmissive(HALO), (pose, saida) -> {
+            for (int q = 0; q < total; q++) for (int v = 0; v < 4; v++) {
+                int i = q * 12 + v * 3;
+                saida.addVertex(pontos[i], pontos[i + 1], pontos[i + 2], cores[q], v == 1 || v == 2 ? 1 : 0, v > 1 ? 1 : 0, OverlayTexture.NO_OVERLAY, 15728880, 0, 0, 1);
             }
         });
     }
