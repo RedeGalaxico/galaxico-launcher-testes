@@ -24,6 +24,14 @@ O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o per
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
 
+## Cliente de testes 2.10.59-testes.3 · Mapa de missões e bancadas
+
+- Mapa de missões dentro do mod: arrastar, aproximar, ver os planetas e abrir contratos, moradores e ajuda.
+- As sete bancadas abrem na mesma moldura do mapa. O servidor continua conferindo materiais, missões e resultado.
+- O visor 3D das bancadas usa a malha atual dos sabres, empunhaduras e cristais. Item sem peça de visor gira com o próprio modelo, sem arquivo extra (`itens/Vitrine.java`).
+- Os cinco Marcos de Colônia aparecem na Bancada de Montagem, e os 12 materiais sem ícone voltam a mostrar a arte.
+- Junta essas telas com os Marcos de Colônia da testes.2. O Terminal, o Hangar e o terminal do jetpack seguem na janela anterior.
+
 ## Cliente de testes 2.10.59-testes.2 · Tela dos Marcos de Colônia
 
 - Tela própria para os Marcos de Colônia: lista, mapa de chunks, convites, área e soltar.
