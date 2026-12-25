@@ -24,6 +24,11 @@ O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o per
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
 
+## Cliente de testes 2.10.59-testes.2 · Tela dos Marcos de Colônia
+
+- Tela própria para os Marcos de Colônia: lista, mapa de chunks, convites, área e soltar.
+- Parede translúcida em volta do terreno, do fundo ao topo do mundo, visível só para quem é dono.
+
 ## Cliente de testes 2.10.59-testes.1 · Marcos de Colônia
 
 - A 20ª parte dos pacotes traz os cinco Marcos de Colônia, usados para proteger terrenos por chunk. As regras ficam no plugin GalaxicoTerrenos.
