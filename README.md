@@ -24,6 +24,11 @@ O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o per
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
 
+## Cliente de testes 2.10.59-testes.1 · Marcos de Colônia
+
+- A 20ª parte dos pacotes traz os cinco Marcos de Colônia, usados para proteger terrenos por chunk. As regras ficam no plugin GalaxicoTerrenos.
+- Launcher 1.5.20: a pré-carga verifica as 20 partes.
+
 ## Cliente de testes 2.10.58-testes.1 · Receitas no JEI
 
 - O pacote passa a trazer o Just Enough Items 31.24.0.132 e o MezzConfig 0.7.6, que ele exige. Os dois são baixados do Modrinth, têm licença MIT e entram também no GalaxicoTestes.mrpack.
