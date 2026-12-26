@@ -2,7 +2,7 @@
 
 [Baixar GalaxicoLauncherTestes.exe](https://github.com/RedeGalaxico/galaxico-launcher-testes/releases/latest/download/GalaxicoLauncherTestes.exe)
 
-Canal experimental para Minecraft Java 26.3. O launcher instala e atualiza os seis mods pelo manifesto da última release deste repositório. O servidor de laboratório usa 127.0.0.1 na porta 25566 e só funciona no computador que hospeda o teste. Para outra máquina, adicione manualmente o servidor apropriado.
+Canal experimental para Minecraft Java 26.3. O launcher instala e atualiza os oito mods pelo manifesto da última release deste repositório. O servidor de laboratório usa 127.0.0.1 na porta 25566 e só funciona no computador que hospeda o teste. Para outra máquina, adicione manualmente o servidor apropriado.
 
 ## Instalação
 
@@ -23,6 +23,13 @@ Abra o launcher de testes antes de iniciar o Minecraft. A sincronização verifi
 O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o perfil somente no ambiente de testes. O servidor oferece o carregamento normal se não receber a confirmação dos oito hashes ativos em ordem. A primeira abertura ainda precisa construir os atlas. As malhas de itens ficam em galaxico-cache/gxi-v1 no diretório do jogo e podem ser recriadas. Ao trocar a pilha, atualize juntos os hashes em Recursos.cs e Pilha.java e a lista do plugin de testes.
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
+
+## Cliente de testes 2.10.62-testes.1 · Minimapa, Jade e dano visível
+
+- O pacote passa a trazer o Xaero's Minimap 26.6.3 e o Jade 26.3.5, baixados do Modrinth. O launcher continua na 1.5.20.
+- O Jade mostra o nome e o ícone dos veios, das bancadas e dos Marcos de Colônia (`cliente/jei/JadeGalaxico.java`). O modelo de cada bloco vem do pacote de texturas e o item vem do catálogo que o servidor envia ao JEI.
+- Mobs de modelo próprio ficam vermelhos ao levar dano (`itens/Golpe.java`).
+- Parte da 2.10.61 do canal oficial, com os endereços de testes.
 
 ## Cliente de testes 2.10.59-testes.3 · Mapa de missões e bancadas
 

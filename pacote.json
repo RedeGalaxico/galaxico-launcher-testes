@@ -9,7 +9,7 @@
     "nome": "Galáxico Testes",
     "endereco": "127.0.0.1:25566"
   },
-  "galaxico": "F:/⬜ IA/⬜ GALAXICO/⬜ TRABALHO TIER 1/mod-2.10.59-testes",
+  "galaxico": "F:/⬜ IA/⬜ GALAXICO/⬜ TRABALHO TIER 1/mod-2.10.62-testes",
   "mods": [
     {
       "id": "fabric-api",
@@ -40,6 +40,18 @@
       "nome": "MezzConfig",
       "versao": "0.7.6",
       "modrinth": "MzGKWwYI"
+    },
+    {
+      "id": "xaerominimap",
+      "nome": "Xaero's Minimap",
+      "versao": "fabric-26.3-26.6.3",
+      "modrinth": "nlWMQvIZ"
+    },
+    {
+      "id": "jade",
+      "nome": "Jade",
+      "versao": "26.3.5+fabric",
+      "modrinth": "71CTWqdE"
     }
   ]
 }
