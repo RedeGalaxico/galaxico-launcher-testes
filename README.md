@@ -24,6 +24,12 @@ O mod 2.8.1-testes.2 carrega as partes na abertura do perfil dedicado. Use o per
 
 Operadores locais podem usar /gxperf vazio, /gxperf hangar 12, /gxperf hangar 36, /gxperf trajes, /gxperf fauna, /gxperf habitantes, /gxperf efeitos e /gxperf misto. As naves são réplicas visuais estacionadas. Cada cena começa no mesmo mirante. Para ver de perto, use /gxperf pista. Volte com /gxperf mirante. Use /gxperf medir para aquecer por três segundos e medir por vinte segundos. O resultado aparece no chat e no log do cliente. Termine com /gxperf sair.
 
+## Cliente de testes 2.10.62-testes.2 · Mobs no Jade
+
+- O Jade mostra o nome e a vida dos mobs e chefes de modelo próprio. Os nomes ficam em `assets/galaxico/mobs.tsv`, gerado do EcoMobs e do catálogo de chefes.
+- Vida e armadura aparecem em número: o HUD do Galáxico deixa transparentes os corações do jogo.
+- O plugin GalaxicoMinimapa desliga no servidor o radar de mobs e jogadores do Xaero's Minimap. O mapa, as cavernas e os pontos marcados continuam.
+
 ## Cliente de testes 2.10.62-testes.1 · Minimapa, Jade e dano visível
 
 - O pacote passa a trazer o Xaero's Minimap 26.6.3 e o Jade 26.3.5, baixados do Modrinth. O launcher continua na 1.5.20.

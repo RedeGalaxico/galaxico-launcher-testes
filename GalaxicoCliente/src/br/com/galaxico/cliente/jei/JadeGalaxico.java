@@ -1,6 +1,7 @@
 package br.com.galaxico.cliente.jei;
 
 import com.google.gson.JsonParser;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
@@ -10,7 +11,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -24,6 +28,9 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.LoggerFactory;
 import snownee.jade.api.*;
 import snownee.jade.api.config.IPluginConfig;
+import snownee.jade.api.theme.IThemeHelper;
+import snownee.jade.api.ui.Element;
+import snownee.jade.api.ui.JadeUI;
 
 /**
  * Dá ao Jade o nome e o ícone dos blocos do servidor. Os veios são estados do bloco musical e as bancadas são barreiras
@@ -56,6 +63,8 @@ public final class JadeGalaxico implements IWailaPlugin {
             @Override public boolean isRequired() { return true; }
             @Override public int getDefaultPriority() { return 9000; }
         }, NoteBlock.class);
+        r.registerEntityIcon(MOB, LivingEntity.class);
+        r.registerEntityComponent(MOB, LivingEntity.class);
         r.addItemModNameCallback(s -> Receitas.id(s) != null ? "Galáxico" : null);
     }
 
@@ -68,6 +77,11 @@ public final class JadeGalaxico implements IWailaPlugin {
             if (dono != null) return r.blockAccessor().level(mc.level).player(mc.player).blockState(Blocks.BARRIER.defaultBlockState())
                 .hit(new BlockHitResult(e.getLocation(), Direction.UP, area.blockPosition(), false)).serversideRep(dono.item).build();
         }
+        // A criatura de verdade fica invisível por baixo do modelo, e o Jade ignora entidades invisíveis.
+        if (mc.hitResult instanceof EntityHitResult e) {
+            var vivo = criatura(e.getEntity());
+            if (vivo != null) return r.entityAccessor().level(mc.level).player(mc.player).hit(e).entity(vivo).build();
+        }
         if (!(atual instanceof BlockAccessor b)) return atual;
         BlockState estado = b.getBlockState();
         ItemStack item = null;
@@ -77,6 +91,92 @@ public final class JadeGalaxico implements IWailaPlugin {
             if (dono != null) item = dono.item;
         }
         return item == null ? atual : r.blockAccessor().from(b).serversideRep(item).build();
+    }
+
+    private static final IEntityComponentProvider MOB = new IEntityComponentProvider() {
+        @Override public void appendTooltip(ITooltip texto, EntityAccessor a, IPluginConfig config) {
+            // O HUD do Galáxico deixa transparentes os corações e escudos do jogo, que o Jade usaria aqui.
+            if (a.getEntity() instanceof LivingEntity vivo) {
+                texto.replace(JadeIds.MC_ENTITY_HEALTH, Component.literal("❤ " + (int) Math.ceil(vivo.getHealth()) + "/" + (int) Math.ceil(vivo.getMaxHealth())).withColor(0xFF6B6B));
+                texto.replace(JadeIds.MC_ENTITY_ARMOR, Component.literal("Armadura " + vivo.getArmorValue()).withColor(0xB8C4D6));
+            }
+            var nome = nomeDoMob(a.getEntity());
+            if (nome == null) return;
+            texto.replace(JadeIds.CORE_OBJECT_NAME, IThemeHelper.get().title(nome));
+            texto.replace(JadeIds.CORE_MOD_NAME, IThemeHelper.get().modName("Galáxico"));
+        }
+        /** Sem isto apareceria o ovo da criatura que serve de base. */
+        @Override public Element getIcon(EntityAccessor a, IPluginConfig config, Element atual) {
+            return nomeDoMob(a.getEntity()) == null ? null : JadeUI.spacer(0, 0);
+        }
+        @Override public Identifier getUid() { return Identifier.fromNamespaceAndPath("galaxico", "mob"); }
+        @Override public boolean isRequired() { return true; }
+        @Override public int getDefaultPriority() { return 10001; }
+    };
+    private static Map<String, String> mobs;
+
+    /** A criatura por baixo do modelo; a mira pode encostar nela ou na área de acerto que o modelo cria em volta. */
+    private static LivingEntity criatura(Entity e) {
+        if (e instanceof LivingEntity vivo && nomeDoMob(vivo) != null) return vivo;
+        if (!(e instanceof Interaction) && !e.isInvisible()) return null;
+        LivingEntity melhor = null;
+        double perto = 16;
+        var centro = e.getBoundingBox().getCenter();
+        for (var vivo : e.level().getEntitiesOfClass(LivingEntity.class, e.getBoundingBox().inflate(2))) {
+            double d = vivo.getBoundingBox().getCenter().distanceToSqr(centro);
+            if (d >= perto || nomeDoMob(vivo) == null) continue;
+            perto = d;
+            melhor = vivo;
+        }
+        return melhor;
+    }
+
+    /** Nome do bicho ou chefe, pelo modelo que ele carrega. */
+    private static String nomeDoMob(Entity e) {
+        if (!e.isInvisible() || e instanceof Player) return null;
+        for (var p : e.getPassengers()) {
+            var nome = nomeDaPeca(p);
+            if (nome != null) return nome;
+        }
+        String melhor = null;
+        double perto = 4;
+        for (var p : e.level().getEntitiesOfClass(Display.ItemDisplay.class, e.getBoundingBox().inflate(2))) {
+            double d = p.position().distanceToSqr(e.position());
+            if (d >= perto) continue;
+            var nome = nomeDaPeca(p);
+            if (nome == null) continue;
+            perto = d;
+            melhor = nome;
+        }
+        return melhor;
+    }
+
+    private static String nomeDaPeca(Entity e) {
+        if (!(e instanceof Display.ItemDisplay peca) || peca.itemRenderState() == null) return null;
+        var modelo = peca.itemRenderState().itemStack().get(DataComponents.ITEM_MODEL);
+        if (modelo == null || !modelo.getNamespace().equals("bettermodel")) return null;
+        for (String p : modelo.getPath().split("/")) {
+            if (!p.startsWith("galaxico_")) continue;
+            String id = p.substring(9);
+            var nome = mobs().get(id);
+            // Montarias com sela têm um modelo próprio, terminado em _s.
+            return nome == null && id.endsWith("_s") ? mobs().get(id.substring(0, id.length() - 2)) : nome;
+        }
+        return null;
+    }
+
+    private static Map<String, String> mobs() {
+        if (mobs != null) return mobs;
+        var novo = new HashMap<String, String>();
+        try (var in = JadeGalaxico.class.getResourceAsStream("/assets/galaxico/mobs.tsv")) {
+            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                var c = l.split("\t");
+                if (c.length == 2) novo.put(c[0], c[1].strip());
+            }
+        } catch (Exception e) {
+            LoggerFactory.getLogger("Galaxico").warn("Os nomes dos mobs não puderam ser lidos", e);
+        }
+        return mobs = novo;
     }
 
     private record Movel(ItemStack item) {}
